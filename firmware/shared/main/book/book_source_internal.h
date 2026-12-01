@@ -13,7 +13,7 @@
 #define BOOK_CHAPTER_BYTES_MAX (96 * 1024)
 typedef struct {
     uint32_t offset; ///< 原文件偏移 / Original file offset
-    char title[41]; ///< UTF-8 标题 / UTF-8 title
+    char title[97]; ///< UTF-8 标题，最多 96 字节 / UTF-8 title, up to 96 bytes
 } book_entry_t;
 typedef struct {
     FILE *file; ///< 文件句柄 / File handle

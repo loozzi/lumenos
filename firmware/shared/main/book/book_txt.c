@@ -20,9 +20,9 @@
 #if DPREADER_BOARD_METALIO47
 // 旧索引可能把UTF16当GBK；只重建TXT目录缓存，不改变文件与阅读进度。
 // Old indexes may have guessed GBK for UTF16; rebuild only TXT indexes, retaining files/progress.
-#define TXT_CACHE_VERSION 2u
+#define TXT_CACHE_VERSION 3u
 #else
-#define TXT_CACHE_VERSION 1u
+#define TXT_CACHE_VERSION 2u
 #endif
 typedef struct {
     uint32_t total;
@@ -157,7 +157,7 @@ static bool add(book_txt_t *b, uint32_t offset, const char *title) {
 }
 static esp_err_t index_book(reader_t *r, book_txt_t *b) {
     esp_err_t err = reset(r, b, b->bom); if (err) return err;
-    char line[41] = {0}; size_t len = 0; bool overflow = false, too_many = false;
+    char line[sizeof(((book_entry_t *)0)->title)] = {0}; size_t len = 0; bool overflow = false, too_many = false;
     uint32_t start = b->bom, cp;
     while (next(r, &cp)) {
         if (cp == '\n') {
@@ -165,7 +165,7 @@ static esp_err_t index_book(reader_t *r, book_txt_t *b) {
             start = r->offset; len = 0; line[0] = 0; overflow = false;
         } else if (cp != '\r') {
             char bytes[4]; size_t n = encode(cp, bytes);
-            if (len + n <= 40 && !overflow) { memcpy(line + len, bytes, n); len += n; line[len] = 0; }
+            if (len + n < sizeof(line) && !overflow) { memcpy(line + len, bytes, n); len += n; line[len] = 0; }
             else overflow = true;
         }
     }
