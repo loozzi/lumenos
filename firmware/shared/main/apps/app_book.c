@@ -610,6 +610,12 @@ static size_t s_jump_offset = SIZE_MAX, s_jump_page;
 static uint32_t s_file_size;
 static int s_px, s_margin, s_line_spacing, s_turns, s_unsaved;
 static int64_t s_poll_ms, s_last_turn_ms;
+// 跨章翻页显示后 800ms 内同向翻页视为加载期间积压的重复输入。
+// A same-direction turn within 800 ms after a chapter-crossing turn is presented is a queued duplicate.
+#define READER_CHAPTER_TURN_GUARD_MS 800
+static int64_t s_chapter_turn_guard_until_ms;
+static int s_chapter_turn_guard_dir;
+static bool s_chapter_turn_guard_arm;
 static int64_t s_stats_last_ms, s_stats_activity_ms;
 static int64_t s_stats_retry_ms;
 static uint32_t s_stats_pending_ms, s_stats_pending_turns;
@@ -5243,6 +5249,10 @@ static bool present(app_ctx_t* ctx, app_redraw_t redraw) {
     s_mode = MODE_GL16;
     // Đợi người đọc ngừng thao tác rồi ghi flash, để lượt lật kế tiếp được nhận ngay.
     if(s_view==READING)s_last_turn_ms=esp_timer_get_time()/1000;
+    if(s_chapter_turn_guard_arm){
+        s_chapter_turn_guard_arm=false;
+        s_chapter_turn_guard_until_ms=esp_timer_get_time()/1000+READER_CHAPTER_TURN_GUARD_MS;
+    }
 #if DPREADER_BOARD_METALIO47
     reader_panel_record(err);
 #endif
@@ -6621,6 +6631,11 @@ static app_redraw_t turn_page(app_ctx_t* ctx, int dir) {
     if(reader_reflow_font() && !s_text)return APP_REDRAW_PAGE;
 #endif
     if (!s_text || s_clear_confirm) return APP_REDRAW_NONE;
+    if (dir == s_chapter_turn_guard_dir && ctx->now_ms < s_chapter_turn_guard_until_ms) {
+        ESP_LOGI(TAG, "turn dropped: chapter guard");
+        return APP_REDRAW_NONE;
+    }
+    s_chapter_turn_guard_until_ms = 0;
     reader_zoom_reset();
 #if DPREADER_BOARD_METALIO47
     s_turn_direction=dir;
@@ -6635,8 +6650,8 @@ static app_redraw_t turn_page(app_ctx_t* ctx, int dir) {
     bool changed = true;
     if (dir > 0 && s_page + 1 < book_layout_page_count()) ++s_page;
     else if (dir < 0 && s_page) --s_page;
-    else if (dir > 0 && s_chapter + 1 < book_chapter_count()) changed = load_chapter(ctx, s_chapter + 1, 0, false);
-    else if (dir < 0 && s_chapter) changed = load_chapter(ctx, s_chapter - 1, 0, true);
+    else if (dir > 0 && s_chapter + 1 < book_chapter_count()) { changed = load_chapter(ctx, s_chapter + 1, 0, false); s_chapter_turn_guard_arm = changed; s_chapter_turn_guard_dir = dir; }
+    else if (dir < 0 && s_chapter) { changed = load_chapter(ctx, s_chapter - 1, 0, true); s_chapter_turn_guard_arm = changed; s_chapter_turn_guard_dir = dir; }
     else if (dir > 0 && book_layout_page_count() && book_chapter_count()) return finished_open(ctx);
     else return reader_turn_chrome(ctx) ? APP_REDRAW_PAGE : APP_REDRAW_NONE;
     if (!changed) { set_reader_view(s_text ? TOC : SHELF); ctx->leaf = 0; if (s_text) { size_t toc = current_toc_position(); book_toc_view_open(book_navigation_count(), toc); ctx->leaf = book_toc_page_of(book_navigation_count(), toc); } return APP_REDRAW_PAGE; }

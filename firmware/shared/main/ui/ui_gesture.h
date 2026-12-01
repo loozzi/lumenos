@@ -40,6 +40,7 @@ typedef struct {
     int64_t last_ms; ///< Thời điểm gần nhất, hủy nếu đồng hồ lùi / Last time, cancel on clock regression
     bool moved; ///< Đã vượt dung sai / Has exceeded movement slop
     bool long_fired; ///< Đã phát sự kiện nhấn giữ / Long press emitted
+    bool bounce; ///< Nhấn lại trong 45 ms sau khi nhấc, không tính chạm / Pressed within 45 ms of a release; never a tap
 } ui_gesture_t;
 
 /// Xóa trạng thái khi vào hoặc rời màn hình./ Clear state when entering or leaving a page.
