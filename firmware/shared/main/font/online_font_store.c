@@ -162,7 +162,8 @@ esp_err_t online_font_store_commit(const online_font_item_t *item,const char *di
     if(result==ESP_OK){
         // 字体最后改名；失败不碰已选字体，最多留下独立的许可证文件。
         // Rename the face last; failure never touches selected fonts, at most leaving an independent notice.
-        if(!stat(target,&st)||rename(license_temp,notice)||rename(payload,target))result=ESP_FAIL;
+        if(!stat(target,&st))result=ESP_FAIL;
+        else{(void)unlink(notice);if(rename(license_temp,notice)||rename(payload,target))result=ESP_FAIL;}
     }
     unlink(temp);unlink(license_temp);free(buffer);return result;
 }

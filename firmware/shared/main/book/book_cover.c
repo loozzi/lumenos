@@ -669,6 +669,8 @@ static bool book_cover_load_list_gray_impl(const char *path, const char *title, 
                 size_t bytes = (size_t)*width * *height;
                 bool saved = fwrite(&key,1,sizeof(key),file)==sizeof(key) && fwrite(out,1,bytes,file)==bytes;
                 if (fclose(file)) saved = false;
+                // FATFS 不覆盖已有文件；缓存可先删。/ FATFS will not overwrite; the cache may be removed first.
+                if (saved) (void)remove(cache_path);
                 if (!saved || rename(temp,cache_path)) (void)remove(temp);
             }
         }
@@ -845,6 +847,7 @@ static void fast_cache_write(const char *source,const char *title,const char *au
     FILE *file = fopen(temp, "wb"); if (!file) return;
     bool ok = fwrite(&header, 1, sizeof(header), file) == sizeof(header) && fwrite(out, 1, bytes, file) == bytes;
     if (fclose(file)) ok = false;
+    if (ok) (void)remove(path);
     if (ok && !rename(temp, path)) return;
     (void)remove(temp);
 }

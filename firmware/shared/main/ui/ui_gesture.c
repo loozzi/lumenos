@@ -26,6 +26,8 @@ static bool emit(const ui_gesture_t *g, ui_gesture_type_t type, int64_t now, ui_
     return true;
 }
 
+#define UI_TOUCH_BOUNCE_MS 45
+
 bool ui_gesture_feed(ui_gesture_t *g, const app_ctx_t *ctx, ui_gesture_event_t *out) {
     if (!g || !ctx || !out) return false;
     const cst836u_touch_t *touch = ctx->touch;
@@ -40,8 +42,13 @@ bool ui_gesture_feed(ui_gesture_t *g, const app_ctx_t *ctx, ui_gesture_event_t *
     }
     if (!g->active) {
         if (!ctx->pressed || ctx->released || !touch->touched) return false;
+        int64_t last_release_ms = g->last_release_ms;
         *g = (ui_gesture_t){ .active = true, .x0 = touch->x, .y0 = touch->y,
             .x = touch->x, .y = touch->y, .t0_ms = ctx->now_ms, .last_ms = ctx->now_ms };
+        // 抬手后 45ms 内的再次按下视为抖动，不产生 TAP；有意双击间隔远大于此。
+        // A press within 45 ms of the last release is contact bounce and cannot tap; deliberate double taps are far slower.
+        g->last_release_ms = last_release_ms;
+        if (last_release_ms > 0 && ctx->now_ms >= last_release_ms && ctx->now_ms - last_release_ms < UI_TOUCH_BOUNCE_MS) g->bounce = true;
         return emit(g, UI_GESTURE_PRESS, ctx->now_ms, out);
     }
     g->last_ms = ctx->now_ms;
@@ -55,11 +62,12 @@ bool ui_gesture_feed(ui_gesture_t *g, const app_ctx_t *ctx, ui_gesture_event_t *
         if (ctx->released && !g->long_fired) {
             if (ax >= UI_SWIPE_MIN_PX && ax > ay) type = dx < 0 ? UI_GESTURE_SWIPE_L : UI_GESTURE_SWIPE_R;
             else if (ay >= UI_SWIPE_MIN_PX && ay > ax) type = dy < 0 ? UI_GESTURE_SWIPE_U : UI_GESTURE_SWIPE_D;
-            else if (!g->moved) type = UI_GESTURE_TAP;
+            else if (!g->moved && !g->bounce) type = UI_GESTURE_TAP;
         }
         bool result = emit(g, type, ctx->now_ms, out);
         out->swipe_leftward = ctx->released && !g->long_fired && dx <= -UI_SWIPE_MIN_PX;
         ui_gesture_reset(g);
+        if (ctx->released) g->last_release_ms = ctx->now_ms;
         return result;
     }
     if (!g->moved && !g->long_fired && ctx->now_ms - g->t0_ms >= UI_LONG_PRESS_MS) {

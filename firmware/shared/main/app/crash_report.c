@@ -145,7 +145,11 @@ static bool report_write(const report_t *r) {
              date,(unsigned long)s_retained.session,(unsigned long)r->id,report_reason(r->reason));
     snprintf(tmp,sizeof(tmp),"%s.tmp",path);
     /* A reset after rename but before clearing RTC must not duplicate a committed report. */
-    if(stat(path,&st)==0)return st.st_size>0;
+    if(stat(path,&st)==0){
+        if(st.st_size>0)return true;
+        // 0 字节残留会让重试永不结束，删除后重写。/ A 0-byte leftover would retry forever; remove and rewrite it.
+        (void)remove(path);
+    }
     FILE *f=fopen(tmp,"w");
     if(!f)return false;
     bool ok=fprintf(f,"LumenOS crash_log\nfirmware=%s\nprevious_firmware=%s\nreset_reason=%lu (%s)\n"
@@ -166,7 +170,7 @@ static bool report_write(const report_t *r) {
     if(fflush(f)!=0)ok=false;
     if(ok && fsync(fileno(f))!=0)ok=false;
     if(fclose(f)!=0)ok=false;
-    if(!ok)return false;
+    if(!ok){(void)remove(tmp);return false;}
     return rename(tmp,path)==0;
 }
 void crash_report_poll(bool allow_sd) {

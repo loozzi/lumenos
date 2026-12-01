@@ -226,6 +226,7 @@ void ui_wallpaper_cache_commit(const uint8_t *fb) {
     if (!file) return;
     bool good=fwrite(&h,1,sizeof(h),file)==sizeof(h) && fwrite(fb,1,WALL_LOCK_BYTES,file)==WALL_LOCK_BYTES;
     if (fclose(file)) good=false;
+    if (good) (void)remove(WALL_LOCK_CACHE);
     if (good && !rename(WALL_LOCK_CACHE ".tmp",WALL_LOCK_CACHE)) return;
     (void)remove(WALL_LOCK_CACHE ".tmp");
 }
@@ -268,6 +269,7 @@ bool ui_wallpaper_prepare_avatar(const char *path,uint8_t *pixels,int side) {
     FILE *file=fopen(temp,"wb");if(!file)return true;
     bool good=fwrite(&h,1,sizeof(h),file)==sizeof(h)&&fwrite(pixels,1,h.bytes,file)==h.bytes;
     if(fclose(file))good=false;
+    if(good)(void)remove(cache_path);
     if(!good||rename(temp,cache_path))(void)remove(temp);
     return true;
 }

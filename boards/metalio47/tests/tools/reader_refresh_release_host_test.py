@@ -58,6 +58,8 @@ static EpdRect s_area={0,0,684,1216},s_du_area;
 static bool s_reader_display_ready;
 static bool prefetch_returned;
 static int64_t s_last_turn_ms;
+static int64_t s_chapter_turn_guard_until_ms;static int s_chapter_turn_guard_dir;static bool s_chapter_turn_guard_arm;
+#define READER_CHAPTER_TURN_GUARD_MS 800
 static void reader_prefetch_end(bool started){assert(!started);prefetch_returned=true;}
 static int calls,selected,fail,rendered,prepares,images,tick;static unsigned s_turns;
 #define APP_READER_TURN_FLASH 3

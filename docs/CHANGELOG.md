@@ -1,3 +1,12 @@
+## LumenOS 1.6.5 · Phát hành chính thức · 2026-12-01 (chỉ Full)
+
+- **OPDS an toàn hơn:** tên đăng nhập/mật khẩu chỉ gửi tới đúng máy chủ OPDS đã cài (hoặc chính máy chủ đó qua HTTPS); liên kết sang máy chủ khác vẫn tải được nhưng không kèm mật khẩu. Không theo chuyển hướng từ HTTPS xuống HTTP hay sang giao thức lạ. Tải sách có liên kết chuyển hướng (CDN) nay tải được.
+- **Tải lại sách qua OPDS không mất bản cũ:** bản cũ chỉ bị xóa khi bản mới đã ghi xong.
+- **Bớt lật hai trang một lúc:** chạm dội trong 45 ms sau khi nhấc tay không còn tính là một lần chạm; sau khi qua chương, lệnh lật cùng chiều trong 800 ms đầu bị bỏ qua. Chạm đúp có chủ ý vẫn hoạt động.
+- **Mục lục TXT đủ chương hơn:** dòng tiêu đề chương dài tới 96 byte (thay 40) được nhận; trước đây tiêu đề dài bị bỏ qua hẳn. Mục lục TXT được dựng lại một lần.
+- **Sửa ghi tệp trên thẻ:** cache bìa, hình nền và giấy phép phông tải lại ghi đè được tệp cũ; báo cáo lỗi 0 byte không còn làm máy thử ghi lại mãi.
+- Chưa thử trên thiết bị. Love Book giữ nguyên 1.5.18-love.
+
 ## LumenOS 1.6.4 · Phát hành chính thức · 2026-11-28 (chỉ Full)
 
 - **Sửa Từ vựng không lưu tiến độ:** trên máy, mỗi lần lưu đều thất bại vì thư mục gốc thẻ nhớ báo lỗi khác với máy tính, nên vào lại là mất trạng thái học. Nay tiến độ được ghi vào `/vocab/.lumen` sau mỗi phiên. Tiến độ trước đây chưa từng được ghi nên không khôi phục được.
