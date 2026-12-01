@@ -3690,7 +3690,7 @@ static void draw_reader_bookmarks(uint8_t* fb) {
         bool current = mark->chapter == s_chapter && mark->byte_off == book_layout_page_start_offset(s_page);
         bool selected = s_bookmark_edit && (s_bookmark_selected & (UINT32_C(1) << newest));
         ui_draw_soft_card(fb,item,14,selected || current);
-        char chapter[96];
+        char chapter[128];
         if (book_chapter_title(mark->chapter, chapter, sizeof(chapter)) != ESP_OK) chapter[0] = 0;
         char where[52];
         if (mark->chapter == s_chapter)

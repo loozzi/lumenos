@@ -110,11 +110,11 @@ int main(void) {
     // 1.6.5: 抬手后 45ms 内再次按下是抖动；之后的双击仍有效。/ Bounce within 45 ms of a release; later double taps still count.
     press(300, 300, 10000);
     assert(feed(300, 300, 10060, false, false, true, false)); assert(event.type == UI_GESTURE_TAP);
-    press(300, 300, 10080);
+    assert(feed(300, 300, 10080, true, true, false, false) && event.type == UI_GESTURE_PRESS);
     assert(feed(300, 300, 10100, false, false, true, false)); assert(event.type == UI_GESTURE_CANCEL);
-    press(300, 300, 10200);
+    assert(feed(300, 300, 10200, true, true, false, false) && event.type == UI_GESTURE_PRESS);
     assert(feed(300, 300, 10260, false, false, true, false)); assert(event.type == UI_GESTURE_TAP);
-    press(300, 300, 10305);
+    assert(feed(300, 300, 10305, true, true, false, false) && event.type == UI_GESTURE_PRESS);
     assert(feed(300, 300, 10360, false, false, true, false)); assert(event.type == UI_GESTURE_TAP);
     puts("gesture host tests passed");
 }

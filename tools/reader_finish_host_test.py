@@ -82,6 +82,8 @@ static bool s_reader_cleanup,s_reader_image_exit_pending,s_reader_turn_pending,s
 static int s_turn_direction,s_turns,s_unsaved,s_view=READING,s_water_turn_dir;
 static size_t s_page,s_chapter,s_jump_offset,page_count=3,chapter_count=2;
 static int64_t s_last_turn_ms,s_stats_activity_ms;
+static int64_t s_chapter_turn_guard_until_ms;static int s_chapter_turn_guard_dir;static bool s_chapter_turn_guard_arm;
+#define READER_CHAPTER_TURN_GUARD_MS 800
 static unsigned s_stats_pending_turns,s_session_turns,s_file_size=100,finished_calls;
 static const char *s_text="text",*s_path="book.epub";
 static bool reader_reflow_font(void){return false;}

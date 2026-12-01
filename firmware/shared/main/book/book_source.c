@@ -78,11 +78,9 @@ uint8_t book_navigation_level(size_t position) {
 esp_err_t book_chapter_title(size_t i, char *buf, size_t cap) {
     if (s_epub) return book_epub_chapter_title(s_epub, i, buf, cap);
     if (!buf || !cap || i >= s_book.count) return ESP_ERR_INVALID_ARG;
-    // 缓冲不足时按 UTF-8 字符边界截断。/ Truncate at a UTF-8 boundary when the buffer is short.
-    const char *t = s_book.entries[i].title;
-    size_t n = strlen(t);
-    if (n >= cap) { n = cap - 1; while (n && ((unsigned char)t[n] & 0xC0) == 0x80) --n; }
-    memcpy(buf, t, n); buf[n] = 0; return ESP_OK;
+    size_t n = strlen(s_book.entries[i].title);
+    if (n >= cap) { buf[0] = 0; return ESP_ERR_INVALID_SIZE; }
+    memcpy(buf, s_book.entries[i].title, n + 1); return ESP_OK;
 }
 esp_err_t book_chapter_load(size_t i, char **utf8, size_t *len) {
     if (!utf8 || !len) return ESP_ERR_INVALID_ARG;
