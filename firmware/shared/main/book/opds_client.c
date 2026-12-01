@@ -5,6 +5,7 @@
  * Triển khai OPDSBrowser (Calibre-Web Atom XML parser & Book Downloader) cho dpReader.
  */
 #include "opds_client.h"
+#include "opds_url_policy.h"
 #include "settings.h"
 #include "read_pico_sd.h"
 #include "read_pico_transfer.h"
@@ -71,7 +72,9 @@ static void base64_encode(const uint8_t *in, size_t in_len, char *out, size_t ou
     if (out_cap) out[o] = 0;
 }
 
-static void opds_attach_auth(esp_http_client_handle_t client) {
+// 凭据只发往配置的 OPDS 源。/ Send credentials only to the configured OPDS origin.
+static void opds_attach_auth(esp_http_client_handle_t client, const char *url) {
+    if (!opds_auth_allowed(app_settings_opds_url(), url)) return;
     const char *user = app_settings_opds_user();
     const char *pass = app_settings_opds_pass();
     if (!user || !user[0]) return;
@@ -82,6 +85,27 @@ static void opds_attach_auth(esp_http_client_handle_t client) {
     char hdr[210];
     snprintf(hdr, sizeof(hdr), "Basic %s", b64);
     esp_http_client_set_header(client, "Authorization", hdr);
+}
+
+static bool opds_is_redirect(int status) {
+    return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+}
+
+// 按策略切到 Location；拒绝时返回 ESP_ERR_NOT_ALLOWED。
+// Move to Location under the policy; ESP_ERR_NOT_ALLOWED when refused.
+static esp_err_t opds_follow_redirect(esp_http_client_handle_t client, char *url, size_t url_cap) {
+    if (esp_http_client_set_redirection(client) != ESP_OK) return ESP_FAIL;
+    char next[512];
+    if (esp_http_client_get_url(client, next, sizeof(next)) != ESP_OK) return ESP_FAIL;
+    opds_redirect_t d = opds_redirect_policy(app_settings_opds_url(), url, next);
+    if (d == OPDS_REDIRECT_REJECT) {
+        ESP_LOGW(TAG, "OPDS redirect refused: %s -> %s", url, next);
+        return ESP_ERR_NOT_ALLOWED;
+    }
+    esp_http_client_delete_header(client, "Authorization");
+    if (d == OPDS_REDIRECT_FOLLOW) opds_attach_auth(client, next);
+    strlcpy(url, next, url_cap);
+    return ESP_OK;
 }
 
 /* ---- Giải mã thực thể XML (&amp;, &lt;, &gt;, &quot;, &apos;, &#...;) và gom khoảng trắng ---- */
@@ -473,7 +497,7 @@ esp_err_t opds_fetch_feed(const char *url, opds_feed_t *out_feed, char *message,
         .user_data = &rx,
         .buffer_size = 4096,
         .buffer_size_tx = 1024,
-        .max_redirection_count = 4,
+        .disable_auto_redirect = true,
     };
     esp_http_client_handle_t client = esp_http_client_init(&cfg);
     if (!client) {
@@ -483,10 +507,20 @@ esp_err_t opds_fetch_feed(const char *url, opds_feed_t *out_feed, char *message,
     }
     esp_http_client_set_header(client, "User-Agent", "dpReader/1.0 (Metalio47; ESP32-S31; OPDS)");
     esp_http_client_set_header(client, "Accept", "application/atom+xml, application/xml, text/xml, */*");
-    opds_attach_auth(client);
+    char cur_url[512];
+    strlcpy(cur_url, target_url, sizeof(cur_url));
+    opds_attach_auth(client, cur_url);
 
-    err = esp_http_client_perform(client);
-    int status = esp_http_client_get_status_code(client);
+    int status = 0;
+    for (int hop = 0;; ++hop) {
+        rx.len = 0; xml_buf[0] = 0;
+        err = esp_http_client_perform(client);
+        status = esp_http_client_get_status_code(client);
+        if (err != ESP_OK || !opds_is_redirect(status)) break;
+        if (hop >= 4) { err = ESP_FAIL; break; }
+        err = opds_follow_redirect(client, cur_url, sizeof(cur_url));
+        if (err != ESP_OK) break;
+    }
     esp_http_client_cleanup(client);
     opds_release_network(started_wifi);
 
@@ -569,7 +603,7 @@ esp_err_t opds_download_book(const opds_entry_t *entry, char *saved_path, size_t
         .crt_bundle_attach = esp_crt_bundle_attach,
         .buffer_size = 4096,
         .buffer_size_tx = 1024,
-        .max_redirection_count = 4,
+        .disable_auto_redirect = true,
     };
     esp_http_client_handle_t client = esp_http_client_init(&cfg);
     if (!client) {
@@ -577,18 +611,27 @@ esp_err_t opds_download_book(const opds_entry_t *entry, char *saved_path, size_t
         return ESP_ERR_NO_MEM;
     }
     esp_http_client_set_header(client, "User-Agent", "dpReader/1.0 (Metalio47; ESP32-S31; OPDS)");
-    opds_attach_auth(client);
+    char cur_url[512];
+    strlcpy(cur_url, entry->href, sizeof(cur_url));
+    opds_attach_auth(client, cur_url);
 
-    err = esp_http_client_open(client, 0);
-    if (err != ESP_OK) {
-        esp_http_client_cleanup(client);
-        opds_release_network(started_wifi);
-        if (message && message_cap) snprintf(message, message_cap, "Không thể mở kết nối tải sách");
-        return err;
+    int64_t content_len = 0;
+    int status = 0;
+    for (int hop = 0;; ++hop) {
+        err = esp_http_client_open(client, 0);
+        if (err != ESP_OK) {
+            esp_http_client_cleanup(client);
+            opds_release_network(started_wifi);
+            if (message && message_cap) snprintf(message, message_cap, "Không thể mở kết nối tải sách");
+            return err;
+        }
+        content_len = esp_http_client_fetch_headers(client);
+        status = esp_http_client_get_status_code(client);
+        if (!opds_is_redirect(status) || hop >= 4) break;
+        esp_http_client_flush_response(client, NULL);
+        esp_http_client_close(client);
+        if (opds_follow_redirect(client, cur_url, sizeof(cur_url)) != ESP_OK) break;
     }
-
-    int64_t content_len = esp_http_client_fetch_headers(client);
-    int status = esp_http_client_get_status_code(client);
     if (status != 200) {
         esp_http_client_close(client);
         esp_http_client_cleanup(client);
@@ -607,8 +650,8 @@ esp_err_t opds_download_book(const opds_entry_t *entry, char *saved_path, size_t
     }
 
     uint8_t *chunk = heap_caps_malloc(8192, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!chunk) chunk = malloc(4096);
-    size_t chunk_cap = chunk ? 4096 : 0;
+    size_t chunk_cap = chunk ? 8192 : 0;
+    if (!chunk) { chunk = malloc(4096); chunk_cap = chunk ? 4096 : 0; }
     if (!chunk) {
         fclose(f);
         unlink(tmp_path);
@@ -653,13 +696,20 @@ esp_err_t opds_download_book(const opds_entry_t *entry, char *saved_path, size_t
         return ESP_FAIL;
     }
 
-    unlink(final_path);
+    // 先把旧书改名为 .bak，新文件就位后再删，失败则还原。
+    // Park the old book as .bak and delete it only after the new file is in place; restore on failure.
+    char bak_path[296];
+    snprintf(bak_path, sizeof(bak_path), "%s.bak", final_path);
+    unlink(bak_path);
+    bool had_old = rename(final_path, bak_path) == 0;
     if (rename(tmp_path, final_path) != 0) {
         unlink(tmp_path);
+        if (had_old) (void)rename(bak_path, final_path);
         if (message && message_cap) snprintf(message, message_cap, "Không thể lưu file sách");
         return ESP_FAIL;
     }
 
+    if (had_old) unlink(bak_path);
     if (saved_path && saved_path_cap) strlcpy(saved_path, final_path, saved_path_cap);
     if (message && message_cap) {
         snprintf(message, message_cap, "Đã tải xong: %s (%u KB)",

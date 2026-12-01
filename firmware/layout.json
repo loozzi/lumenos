@@ -134,6 +134,7 @@
     "main/book/book_notes_book.h": "firmware/shared/main/book/book_notes_book.h",
     "main/book/metalio_cover_cache.c": "firmware/shared/main/book/metalio_cover_cache.c",
     "main/book/opds_client.h": "firmware/shared/main/book/opds_client.h",
+    "main/book/opds_url_policy.h": "firmware/shared/main/book/opds_url_policy.h",
     "main/book/book_cover_auto.h": "firmware/shared/main/book/book_cover_auto.h",
     "main/book/book_progress.c": "firmware/shared/main/book/book_progress.c",
     "main/book/book_state_store.c": "firmware/shared/main/book/book_state_store.c",

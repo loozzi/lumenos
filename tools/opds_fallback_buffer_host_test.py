@@ -23,7 +23,7 @@ typedef int esp_err_t;
 typedef struct{unsigned count;char feed_title[96];}opds_feed_t;
 typedef struct{char *buf;size_t len,cap;}opds_xml_buf_t;
 typedef struct{int event_id;void *user_data;const char *data;int data_len;}esp_http_client_event_t;
-typedef struct{const char *url;int method,timeout_ms;void *crt_bundle_attach;int(*event_handler)(esp_http_client_event_t*);void *user_data;int buffer_size,buffer_size_tx,max_redirection_count;}esp_http_client_config_t;
+typedef struct{const char *url;int method,timeout_ms;void *crt_bundle_attach;int(*event_handler)(esp_http_client_event_t*);void *user_data;int buffer_size,buffer_size_tx;bool disable_auto_redirect;}esp_http_client_config_t;
 typedef void *esp_http_client_handle_t;
 static void *esp_crt_bundle_attach;
 static int stops,releases,cleanups;
@@ -42,7 +42,9 @@ static void fallback_free(void *p){assert(p==buffer);for(unsigned i=0;i<64;++i)a
 static esp_http_client_config_t config;
 static void *esp_http_client_init(const esp_http_client_config_t *c){config=*c;return &config;}
 static void esp_http_client_set_header(void *p,const char *k,const char *v){(void)p;(void)k;(void)v;}
-static void opds_attach_auth(void *p){(void)p;}
+static void opds_attach_auth(void *p,const char *u){(void)p;(void)u;}
+static bool opds_is_redirect(int s){return s>=301&&s<=308;}
+static int opds_follow_redirect(void *p,char *u,size_t n){(void)p;(void)u;(void)n;return -1;}
 static int esp_http_client_perform(void *p){assert(p==&config);opds_xml_buf_t *rx=config.user_data;
  assert(rx->cap==allocated&&allocated==32768);
  static char payload[40000];memset(payload,'x',sizeof(payload));
