@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "edition": "full",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "project": "Kiikoread_Metalio_S31",
   "board": "Metalio-EINK4-Plus-S31",
   "layout": "metalio-s31-dual-5m-v1",
@@ -9,8 +9,8 @@
   "usb_only": false,
   "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
   "flash_page": "https://loozzi.github.io/lumenos/",
-  "previous_version": "1.6.3",
-  "notes": "LumenOS 1.6.4: Sửa phần Từ vựng không lưu tiến độ học (mỗi lần vào lại bị mất). Gồm mọi tính năng của 1.6.3.",
+  "previous_version": "1.6.4",
+  "notes": "LumenOS 1.6.5: OPDS chỉ gửi mật khẩu tới đúng máy chủ, tải được sách qua link chuyển hướng. Bớt lật hai trang một lúc. Mục lục TXT nhận tiêu đề chương dài.",
   "usb_parts": {
     "bootloader.bin": {
       "size": 22448,
@@ -24,15 +24,15 @@
     },
     "storage-empty.bin": {
       "size": 5898240,
-      "sha256": "92757f10734efaab5e1612fe619521730f185643b438f746a3fd19f16c7d7d89",
-      "md5": "d8b919d5b6d40e70a03da82dd55133a1"
+      "sha256": "30bac32647451b5ee61f96e0b867f8ecef051a1c71a891840c256994a88ce280",
+      "md5": "2d5bccd76df3a98975f9d4d66c2cb64f"
     }
   },
   "clean_image": {
-    "sha256": "b3cf5d4aa4b2f097b1bd532a906108262704ab6852272ed5754ba423307c1dc3",
-    "md5": "a6529d0f4f7aeaeda48b1edadf397448"
+    "sha256": "e2b2cff0c5111f429c7e0ce1f0ae025b8c1afeeed20e6dc11af42d590880c9f4",
+    "md5": "b40002b70ad4b771dbd8b9f3b99b15d0"
   },
-  "size": 5043184,
-  "sha256": "e2cb93df7daa86102d1c538e3d9c3083d774e13c5c754c2bcbbcc79c13594542",
-  "md5": "b07b7484a2b223e2ca9636a6a1ea9a95"
+  "size": 5047376,
+  "sha256": "08039b3c5851460baef8e548a26094886f0dd96dc21feaab3e7cb8fcbfab8036",
+  "md5": "22e8c48a4259d084c16f767f705340f5"
 }

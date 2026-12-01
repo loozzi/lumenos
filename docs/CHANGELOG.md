@@ -1,4 +1,4 @@
-## LumenOS 1.6.5 · Bản thử · 2026-12-01 (chỉ Full)
+## LumenOS 1.6.5 · Phát hành chính thức · 2026-12-01 (chỉ Full)
 
 - **OPDS an toàn hơn:** tên đăng nhập/mật khẩu chỉ gửi tới đúng máy chủ OPDS đã cài (hoặc chính máy chủ đó qua HTTPS); liên kết sang máy chủ khác vẫn tải được nhưng không kèm mật khẩu. Không theo chuyển hướng từ HTTPS xuống HTTP hay sang giao thức lạ. Tải sách có liên kết chuyển hướng (CDN) nay tải được.
 - **Tải lại sách qua OPDS không mất bản cũ:** bản cũ chỉ bị xóa khi bản mới đã ghi xong.
