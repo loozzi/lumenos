@@ -203,6 +203,7 @@ static long fake_sec=1800000030; static long fake_usec=250000;
 static int fake_gettimeofday(struct timeval*t,void*z){(void)z;t->tv_sec=fake_sec;t->tv_usec=fake_usec;return 0;}
 #define gettimeofday fake_gettimeofday
 #define DPREADER_LOVE_BOOK 0
+#define DPREADER_BOARD_METALIO47 1
 /* Home */
 enum { HOME_ROOT,HOME_COMPONENT,HOME_GOAL,HOME_TIME,HOME_UTILITIES,HOME_UTILITY_PICK,HOME_ADD_BOOKS,HOME_POP_MENU };
 static int s_view=HOME_ROOT;
@@ -227,11 +228,17 @@ static struct { bool mounted, space_valid; } f_sd={true,true};
 #undef s_space_poll_ms
 #undef s_sd
 /* Settings */
-enum { SETTINGS_MAIN, SETTINGS_OTHER };
+enum { SETTINGS_MAIN, SETTINGS_CONFIG, SETTINGS_CONTROLS, SETTINGS_AUTO_LOCK, SETTINGS_BLE_TIMEOUT,
+       SETTINGS_WIFI_TIMEOUT, SETTINGS_LIGHT_SCHEDULE, SETTINGS_MAIN_REFRESH, SETTINGS_POWER_SLEEP,
+       SETTINGS_PROFILE, SETTINGS_SHELF_STYLE, SETTINGS_SYSTEM_CONTRAST, SETTINGS_SYSTEM_FONT,
+       SETTINGS_SYSTEM_SIZE, SETTINGS_LOCK_PIN, SETTINGS_ACTION_MENU,
+       SETTINGS_TEXT_EDIT, SETTINGS_PIN_ENTRY, SETTINGS_BLUETOOTH, SETTINGS_BLE_SCAN, SETTINGS_UPGRADE,
+       SETTINGS_BOOT, SETTINGS_SD_RECOVERY, SETTINGS_ONLINE_FONTS, SETTINGS_FACTORY_RESET, SETTINGS_LOG_EXPORT };
 static int s_page=SETTINGS_MAIN;
-static bool s_panel_repair_pending,s_boot_pending,s_upgrade_restart,s_reset_pending,s_scroll_present_pending,s_local_pending;
+static bool s_panel_repair_pending,s_boot_pending,s_upgrade_restart,s_reset_pending,s_scroll_present_pending,s_local_pending,s_sync_pending;
 #define s_avatar_pending set_avatar
 static bool set_avatar;
+''' + function('settings_page_static', ROOT / 'main/apps/app_device_settings.c') + r'''
 ''' + function('settings_next_tick_ms', ROOT / 'main/apps/app_device_settings.c') + r'''
 #undef s_avatar_pending
 /* Picker */
@@ -262,9 +269,13 @@ int main(void){
  f_view=FILE_VIEW_RENAME;assert(!files_next_tick_ms(&c));f_view=FILE_VIEW_LIST;
  // Settings
  assert(settings_next_tick_ms(&c)==51000);
- bool *sg[]={&s_panel_repair_pending,&s_boot_pending,&s_upgrade_restart,&s_reset_pending,&s_scroll_present_pending,&s_local_pending,&set_avatar};
+ bool *sg[]={&s_panel_repair_pending,&s_boot_pending,&s_upgrade_restart,&s_reset_pending,&s_scroll_present_pending,&s_local_pending,&set_avatar,&s_sync_pending};
  for(unsigned i=0;i<sizeof(sg)/sizeof(*sg);i++){*sg[i]=true;assert(!settings_next_tick_ms(&c));*sg[i]=false;}
- s_page=SETTINGS_OTHER;assert(!settings_next_tick_ms(&c));
+ // 1.6.6：静态子页可长等待；轮询子页保持0。/ 1.6.6: static subpages may wait long; polling subpages stay 0.
+ for(s_page=SETTINGS_CONFIG;s_page<=SETTINGS_ACTION_MENU;s_page++){
+  assert(settings_next_tick_ms(&c)==51000);s_sync_pending=true;assert(!settings_next_tick_ms(&c));s_sync_pending=false;}
+ for(s_page=SETTINGS_TEXT_EDIT;s_page<=SETTINGS_LOG_EXPORT;s_page++)assert(!settings_next_tick_ms(&c));
+ s_page=SETTINGS_MAIN;
  // Picker
  assert(next_tick(&c)==51000);s_pending=true;assert(!next_tick(&c));
  puts("pages ok");return 0;

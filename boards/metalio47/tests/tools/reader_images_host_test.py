@@ -185,6 +185,9 @@ static void lock_draw(void){assert(!locked);locked=true;}
 static void unlock_draw(void){assert(locked);locked=false;}
 static int book_kind(void){return 0;}
 static const char *ttf_font_path(void){return "font";}
+// 1.6.6 章预载：此测试不覆盖，保持为空。/ 1.6.6 chapter preload: not exercised here, kept empty.
+static struct{html_text_t text;size_t chapter;uint32_t font_generation;char font_path[192];bool valid;bool failed;}s_chapter_preload={.chapter=SIZE_MAX};
+static void chapter_preload_drop(void){s_chapter_preload.valid=false;s_chapter_preload.chapter=SIZE_MAX;}
 static esp_err_t book_chapter_title(size_t chapter,char *out,size_t cap){snprintf(out,cap,"chapter%zu",chapter);return ESP_OK;}
 void html_text_free(html_text_t *text){
  free(text->utf8);free(text->blocks);free(text->runs);for(size_t i=0;i<text->image_count;++i)free(text->images[i]);free(text->images);memset(text,0,sizeof(*text));

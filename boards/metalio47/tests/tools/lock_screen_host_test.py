@@ -78,9 +78,11 @@ static time_t grace_time(time_t *p){time_t v=(time_t)wall_unix+now/1000;if(p)*p=
 #define time grace_time
 static int power_pending;
 static jmp_buf deep;
-static struct {int x,y,count,error;} samples[128];static unsigned sample_count;
+static struct {int x,y,count,error;} samples[1024];static unsigned sample_count;
 static void add(int x,int y,int count,int error){samples[sample_count++]=(typeof(samples[0])){x,y,count,error};}
-static void tap(int x,int y){add(x,y,1,0);add(x,y,0,0);}
+// 1.6.5 起抬手后45ms内的按下视为抖动；采样每轮5ms，补10个空闲样本隔开两次点击。
+// Since 1.6.5 a press within 45 ms of a release is bounce; samples are 5 ms apart, so pad 10 idle samples between taps.
+static void tap(int x,int y){add(x,y,1,0);add(x,y,0,0);for(int i=0;i<10;i++)add(x,y,0,0);}
 static void correct(void){tap(158,862);tap(526,544);tap(526,862);tap(158,544);}
 void lock_pin_wipe(void *bytes,unsigned n){volatile uint8_t *p=bytes;while(n--)*p++=0;++wiped;}
 static bool pin_enabled=true;

@@ -1,3 +1,10 @@
+## LumenOS 1.6.6 · Bản thử · 2026-12-03 (chỉ Full)
+
+- **Qua chương nhanh hơn:** khi đọc tới 3 trang cuối chương và để yên 2 giây, máy giải nén và đọc sẵn chương kế (cần PSRAM trống từ 8 MiB). Lật sang chương mới thì chỉ còn bước dàn trang. Nhảy bằng Mục lục/Ghi chú đi đường cũ. Đổi phông, đóng sách thì bản đọc sẵn bị bỏ.
+- **Ít thức hơn trong Cài đặt:** các trang con chỉ có danh sách lựa chọn (Cấu hình, Phím, Tự khóa, Ngủ & nguồn, Kiểu tủ sách, phông/cỡ chữ hệ thống…) cho CPU chờ dài và hạ xung như trang gốc sau 1,5 giây yên. Bàn phím, PIN, Bluetooth, Cập nhật vẫn giữ nhịp cũ.
+- Kiểm thử: test mới `chapter_preload_host_test.py`; sửa fixture màn khóa theo chống dội chạm 45 ms của 1.6.5.
+- Chưa đo trên thiết bị nên chưa công bố mức tiết kiệm pin hay độ nhanh cụ thể. Love Book giữ nguyên 1.5.18-love.
+
 ## LumenOS 1.6.5 · Phát hành chính thức · 2026-12-01 (chỉ Full)
 
 - **OPDS an toàn hơn:** tên đăng nhập/mật khẩu chỉ gửi tới đúng máy chủ OPDS đã cài (hoặc chính máy chủ đó qua HTTPS); liên kết sang máy chủ khác vẫn tải được nhưng không kèm mật khẩu. Không theo chuyển hướng từ HTTPS xuống HTTP hay sang giao thức lạ. Tải sách có liên kết chuyển hướng (CDN) nay tải được.

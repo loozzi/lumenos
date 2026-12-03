@@ -48,7 +48,8 @@ worker hoặc cấp phát. Trang có ảnh/nền, hộp thoại/nhấn giữ/dou
 đổi font, phục hồi thẻ, lỗi lưu, chuẩn bị bìa/chương hoặc cache thiếu vẫn giữ
 nhịp cũ. Có ít nhất400ms yên sau input trước khi được kéo dài lượt chờ.
 
-Chỉ trang đọc tĩnh offline, Bluetooth tắt và KoSync tự động tắt mới opt-in ở
+Chỉ trang đọc tĩnh offline, KoSync tự động tắt, và Bluetooth tắt hoặc remote đã kết nối
+ổn định (`ble_pt_idle_ready`: không dò, không đang nối lại) mới opt-in ở
 bước này. Vòng UI chọn hạn sớm nhất giữa trang/đồng hồ/thống kê, phím nguồn,
 media500ms, dịch vụ mạng/lịch đèn500ms, font750ms, tự khóa và anti-fade; trần
 mỗi lượt chờ200ms. Thời gian đã qua khi push màn hình được trừ bằng đồng hồ
@@ -70,3 +71,16 @@ chuyển xung chưa được đo trên thiết bị.
 
 Host tests và build kiểm tra logic, giới hạn bộ nhớ và đường lỗi; chúng không
 đo dòng pin, độ trễ quang học, peak SRAM hay xác nhận chất lượng trên thiết bị.
+
+## Nạp sẵn chương kế (từ 1.6.6)
+
+Khi đang ở 3 trang cuối chương (hoặc 3 trang đầu nếu đang lật lùi), bước đọc trước 4 KiB đã
+xong, không chạm/lật trong 2 giây, không mở bảng/ghi chú và PSRAM trống ít nhất 8 MiB, trang
+đọc giải nén và phân tích HTML của chương kế trên chính tác vụ UI (cùng đường
+`book_chapter_load_blocks_target` như khi qua chương), giữ một bản trong PSRAM. Không dàn
+trang, không đổi bố cục hay phông hiện tại. Qua chương tuần tự mà trúng bản này thì bỏ qua
+bước đọc/giải nén/phân tích; dàn trang vẫn làm khi lật. Nhảy theo neo (mục lục, ghi chú, chú
+thích) đi đường cũ. Bản nạp sẵn bị bỏ khi đổi chương đích, đổi phông (thế hệ họ phông hoặc
+đường dẫn phông khác), đóng sách, hoặc trước khi khóa nếu PSRAM trống dưới 8 MiB. Lỗi nạp
+không thử lại cho cùng chương. Trong lúc nạp (thường dưới một lần qua chương), chạm tới sẽ
+được xử lý sau khi nạp xong. Chưa đo trên thiết bị; so `chapter` p50/p95 ở màn Hiệu năng.

@@ -4297,8 +4297,27 @@ static bool settings_present(app_ctx_t *ctx, app_redraw_t redraw) {
 
 // 只有设置首页且没有待办（屏幕修复、头像、BOOT、升级重启、重置）时才声明空闲；子页沿用原节拍。
 // Declare idle only on the settings root with no pending repair/avatar/BOOT/restart/reset work; subpages keep the legacy tick.
+// 1.6.6：只含静态选项列表的子页也可长等待；键盘、PIN、蓝牙、升级、BOOT、卡恢复、在线字体、
+// 恢复出厂和日志导出仍逐拍轮询。/ 1.6.6: static option-list subpages may also wait long; keyboard, PIN,
+// Bluetooth, upgrade, BOOT, card recovery, online fonts, factory reset and log export keep polling.
+static bool settings_page_static(void) {
+    switch (s_page) {
+    case SETTINGS_MAIN: case SETTINGS_CONFIG: case SETTINGS_CONTROLS: case SETTINGS_AUTO_LOCK:
+    case SETTINGS_BLE_TIMEOUT: case SETTINGS_WIFI_TIMEOUT:
+#if DPREADER_BOARD_METALIO47
+    case SETTINGS_LIGHT_SCHEDULE:
+#endif
+    case SETTINGS_MAIN_REFRESH: case SETTINGS_POWER_SLEEP: case SETTINGS_PROFILE:
+    case SETTINGS_SHELF_STYLE: case SETTINGS_SYSTEM_CONTRAST: case SETTINGS_SYSTEM_FONT:
+    case SETTINGS_SYSTEM_SIZE: case SETTINGS_LOCK_PIN: case SETTINGS_ACTION_MENU:
+        return true;
+    default:
+        return false;
+    }
+}
+
 static int64_t settings_next_tick_ms(app_ctx_t *ctx) {
-    if (s_page != SETTINGS_MAIN || s_panel_repair_pending || s_boot_pending || s_upgrade_restart ||
+    if (!settings_page_static() || s_sync_pending || s_panel_repair_pending || s_boot_pending || s_upgrade_restart ||
         s_reset_pending || s_scroll_present_pending || s_local_pending) return 0;
 #if !DPREADER_LOVE_BOOK
     if (s_avatar_pending) return 0;
