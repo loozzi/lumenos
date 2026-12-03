@@ -50,6 +50,41 @@ int main(void){
  assert(metalio_power_percentile(s.latency[METALIO_LATENCY_UI],50)==0); // no samples
  uint32_t fast[METALIO_LATENCY_BUCKETS]={95,5,0,0,0,0,0};
  assert(metalio_power_percentile(fast,95)==50&&metalio_power_percentile(fast,96)==100&&metalio_power_percentile(fast,200)==100);
+ // 1.6.6 gauge current: reading 30 mA for 60 s, other 50 mA for 60 s, straddling switches not counted.
+ const int64_t M=60000000;
+ metalio_power_set_context(METALIO_POWER_CTX_READING,0);
+ metalio_power_note_gauge(1*M,-29,1000,true);          // start point only
+ metalio_power_note_gauge(2*M,-30,999,true);           // 60 s at 30 mA
+ metalio_power_note_gauge(3*M,-30,999,false);          // plugged: not counted, chain broken
+ metalio_power_note_gauge(4*M,-30,999,true);           // restart only
+ s=metalio_power_stats(0);
+ assert(s.ctx_ms[METALIO_POWER_CTX_READING]==60000&&metalio_power_average_ma(&s,METALIO_POWER_CTX_READING)==30);
+ assert(metalio_power_average_ma(&s,METALIO_POWER_CTX_OTHER)==-1&&metalio_power_average_ma(&s,METALIO_POWER_CTX_LOCKED)==-1);
+ metalio_power_set_context(METALIO_POWER_CTX_OTHER,4*M);
+ metalio_power_note_gauge(5*M,-50,998,true);           // first after switch: start only
+ metalio_power_note_gauge(6*M,-50,997,true);
+ metalio_power_note_gauge(12*M,-50,990,true);          // gap > 5 min ignored
+ s=metalio_power_stats(0);
+ assert(s.ctx_ms[METALIO_POWER_CTX_OTHER]==60000&&metalio_power_average_ma(&s,METALIO_POWER_CTX_OTHER)==50);
+ // Lock 2 h, 10 mAh drop -> 5 mA; samples while locked are not integrated.
+ metalio_power_set_context(METALIO_POWER_CTX_LOCKED,12*M);
+ metalio_power_note_gauge(20*M,-3,986,true);
+ metalio_power_set_context(METALIO_POWER_CTX_OTHER,132*M);
+ metalio_power_note_gauge(132*M,-40,980,true);
+ s=metalio_power_stats(0);
+ assert(s.lock_drain_mah==10&&s.lock_drain_samples==1&&s.lock_drain_ms==7200000);
+ assert(metalio_power_average_ma(&s,METALIO_POWER_CTX_LOCKED)==5);
+ assert(s.ctx_ms[METALIO_POWER_CTX_OTHER]==60000);
+ // Short lock (< 10 min) or charging during lock is not counted.
+ metalio_power_set_context(METALIO_POWER_CTX_LOCKED,133*M);
+ metalio_power_set_context(METALIO_POWER_CTX_OTHER,135*M);
+ metalio_power_note_gauge(135*M,-40,979,true);
+ metalio_power_set_context(METALIO_POWER_CTX_LOCKED,136*M);
+ metalio_power_set_context(METALIO_POWER_CTX_READING,200*M);
+ metalio_power_note_gauge(200*M,-40,995,true);         // capacity rose: charged meanwhile
+ s=metalio_power_stats(0);
+ assert(s.lock_drain_samples==1&&s.lock_drain_mah==10);
+ assert(metalio_power_average_ma(NULL,METALIO_POWER_CTX_READING)==-1);
  puts("power stats ok");return 0;
 }
 '''

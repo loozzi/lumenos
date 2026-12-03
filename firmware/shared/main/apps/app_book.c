@@ -692,6 +692,26 @@ static int s_next_page = -1, s_prep_page = -1;
 static size_t s_chapter_warm_target=SIZE_MAX;
 static bool s_chapter_warm_done;
 static int64_t s_chapter_warm_retry;
+// 1.6.6：章边界空闲时预先解压并解析相邻章（不排版、不改当前布局）；换章命中则省去读取/解压/解析。
+// 1.6.6: near a chapter edge, inflate and parse the neighbouring chapter on idle (no layout, current layout untouched);
+// a matching chapter change skips load, inflate and parse.
+#define CHAPTER_PRELOAD_SETTLE_MS 2000
+#define CHAPTER_PRELOAD_MIN_PSRAM (8u * 1024u * 1024u)
+static struct {
+    html_text_t text;
+    size_t chapter;
+    uint32_t font_generation;
+    char font_path[192];
+    bool valid;
+    bool failed;
+} s_chapter_preload = {.chapter = SIZE_MAX};
+static void chapter_preload_drop(void) {
+    if (s_chapter_preload.valid) html_text_free(&s_chapter_preload.text);
+    memset(&s_chapter_preload.text, 0, sizeof(s_chapter_preload.text));
+    s_chapter_preload.valid = false;
+    s_chapter_preload.failed = false;
+    s_chapter_preload.chapter = SIZE_MAX;
+}
 static int s_turn_direction=1;
 #else
 #endif
@@ -5421,6 +5441,7 @@ static void free_book(void) {
     s_selected_toc = SIZE_MAX;
     s_jump_offset = SIZE_MAX;
 #if DPREADER_BOARD_METALIO47
+    chapter_preload_drop();
     book_close();s_chapter_warm_target=SIZE_MAX;s_chapter_warm_done=false;
     s_chapter_warm_retry=0;s_turn_direction=1;
 #else
@@ -5639,8 +5660,21 @@ static bool load_chapter_at(app_ctx_t* ctx, size_t chapter, size_t offset,
 #endif
     html_text_t loaded = {0};
     size_t anchor_offset = 0;
-    esp_err_t err = book_chapter_load_blocks_target(chapter, anchor, source_offset,
-                                                    &anchor_offset, &loaded);
+    esp_err_t err;
+#if DPREADER_BOARD_METALIO47
+    if (s_chapter_preload.valid && (s_chapter_preload.font_generation != ttf_font_family_generation() ||
+        strcmp(s_chapter_preload.font_path, ttf_font_path()))) chapter_preload_drop();
+    if (!anchor && source_offset == SIZE_MAX && s_chapter_preload.valid && s_chapter_preload.chapter == chapter) {
+        // 预载与正常读取同一入口、同一参数，直接接管。/ The preload used the same entry and arguments; take it over.
+        loaded = s_chapter_preload.text;
+        memset(&s_chapter_preload.text, 0, sizeof(s_chapter_preload.text));
+        s_chapter_preload.valid = false;
+        s_chapter_preload.chapter = SIZE_MAX;
+        err = ESP_OK;
+    } else
+#endif
+    err = book_chapter_load_blocks_target(chapter, anchor, source_offset,
+                                          &anchor_offset, &loaded);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "chapter load failed: %s", esp_err_to_name(err));
         copy_text(s_message, sizeof(s_message), "Tải thất bại, hãy kiểm tra thẻ nhớ rồi thử lại");
@@ -9825,6 +9859,44 @@ void app_book_orientation_changed(void) {
 }
 #endif
 
+#if DPREADER_BOARD_METALIO47
+// 读者停下2秒后才预载，避免与正在进行的连续翻页抢UI任务；失败不重试同一章。
+// Preload only after the reader has been still for 2 s so it never competes with a burst of turns;
+// a failure is not retried for the same chapter.
+static int64_t s_chapter_preload_settle;
+static size_t s_chapter_preload_seen_page = SIZE_MAX, s_chapter_preload_seen_chapter = SIZE_MAX;
+static void chapter_preload_tick(app_ctx_t *ctx, size_t target) {
+    if (s_chapter_preload.chapter != SIZE_MAX && s_chapter_preload.chapter != target) chapter_preload_drop();
+    if (s_page != s_chapter_preload_seen_page || s_chapter != s_chapter_preload_seen_chapter ||
+        (ctx->touch && ctx->touch->touched)) {
+        s_chapter_preload_seen_page = s_page;
+        s_chapter_preload_seen_chapter = s_chapter;
+        s_chapter_preload_settle = ctx->now_ms + CHAPTER_PRELOAD_SETTLE_MS;
+        return;
+    }
+    if (target == SIZE_MAX || !s_chapter_warm_done || ctx->now_ms < s_chapter_preload_settle ||
+        s_open_in_progress || s_reader_panel != READER_PANEL_NONE || s_reader_choice.open || book_notes_active() ||
+        (s_chapter_preload.chapter == target && (s_chapter_preload.valid || s_chapter_preload.failed)) ||
+        heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) < CHAPTER_PRELOAD_MIN_PSRAM) return;
+    html_text_t loaded = {0};
+    size_t anchor_offset = 0;
+    const int64_t started = esp_timer_get_time();
+    esp_err_t err = book_chapter_load_blocks_target(target, NULL, SIZE_MAX, &anchor_offset, &loaded);
+    s_chapter_preload.chapter = target;
+    if (err != ESP_OK) {
+        html_text_free(&loaded);
+        s_chapter_preload.failed = true;
+        ESP_LOGW(TAG, "chapter %u preload failed: %s", (unsigned)target, esp_err_to_name(err));
+        return;
+    }
+    s_chapter_preload.text = loaded;
+    s_chapter_preload.font_generation = ttf_font_family_generation();
+    copy_text(s_chapter_preload.font_path, sizeof(s_chapter_preload.font_path), ttf_font_path());
+    s_chapter_preload.valid = true;
+    ESP_LOGI(TAG, "chapter %u preloaded in %u ms", (unsigned)target,
+             (unsigned)((esp_timer_get_time() - started) / 1000));
+}
+#endif
 static app_redraw_t on_tick(app_ctx_t* ctx) {
 #if DPREADER_BOARD_METALIO47
     if(s_view==READING && s_text) {
@@ -10068,6 +10140,7 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
                 if(result>0)s_chapter_warm_done=true;
                 else if(result<0)s_chapter_warm_retry=ctx->now_ms+1000;
             }
+            chapter_preload_tick(ctx,target);
         }
     }
 #else
@@ -10147,6 +10220,7 @@ static void before_lock(app_ctx_t* ctx) {
     s_reader_choice.open=false;
     book_notes_cancel();
     // PSRAM 剩余不足 1 MiB 时，锁屏前放下词典索引。/ Drop dictionary indexes before lock when under 1 MiB of PSRAM is free.
+    if(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)<CHAPTER_PRELOAD_MIN_PSRAM)chapter_preload_drop();
     if(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)<1024u*1024u)book_dictionary_cache_clear();
 #if DPREADER_BOARD_METALIO47
     if(s_reader_panel==READER_PANEL_ONLINE_FONTS){ui_online_fonts_close(&s_online_fonts);ttf_font_scan();s_font_page=0;s_reader_panel=READER_PANEL_FONT_PICKER;}

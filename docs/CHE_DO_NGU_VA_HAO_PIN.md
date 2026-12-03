@@ -75,6 +75,14 @@ Cách đo:
 
 Bộ đếm chỉ ghi nhận; không thay đổi bất kỳ quyết định ngủ, hạ xung hay làm mới màn hình nào.
 
+### Dòng điện đo bằng chip đo pin (từ 1.6.7)
+
+Chip đo pin BQ27220 (I²C 0x55) được đọc trong cùng lượt lấy % pin (60 giây, 15 giây khi pin ≤ 10%): BatteryStatus 0x0A, nhiệt độ 0x06 (0,1 K), dung lượng còn/đầy 0x10/0x12, AverageCurrent 0x14, TimeToEmpty/TimeToFull 0x16/0x18 (phút, 65535 = không có). StateOfHealth 0x2E, CycleCount 0x2A và DesignCapacity 0x3C đọc mỗi 10 phút. Chỉ đọc, không ghi vào bộ nhớ dữ liệu của chip đo pin hay tham số của chip sạc. Nguồn: TI SLUUBD4A, bảng 3-1.
+
+Trong log: `Gauge:` là ảnh chụp mới nhất; `Power: avg_ma reading/other/locked` là dòng trung bình đã cộng dồn từ lúc khởi động. `reading`/`other` lấy AverageCurrent nhân thời gian giữa hai lần lấy mẫu liên tiếp khi đang xả, cùng một trạng thái, cách nhau không quá 5 phút; khoảng thời gian vắt qua lúc đổi trạng thái thì bỏ. `locked` lấy dung lượng còn lại trước khi khóa trừ đi lần lấy mẫu đầu tiên sau khi mở khóa, chia cho thời gian; chỉ tính các lần khóa từ 10 phút trở lên và không sạc. Độ phân giải 1 mAh, nên lần khóa ngắn sẽ kém chính xác. `-1` nghĩa là chưa có mẫu.
+
+"Đã sạc đầy" hiện khi chip sạc báo có nguồn vào (0x1E, bit 0–2 khác 0 và 7) và chip đo pin đặt cờ FC.
+
 ### Hạng mục đã xem xét nhưng không thay đổi
 
 - Lát hẹn giờ 60 giây trong lúc ngủ khóa: mỗi lần thức bảo trì chỉ vài chục ms, chiếm

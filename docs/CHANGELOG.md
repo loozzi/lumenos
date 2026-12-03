@@ -1,3 +1,13 @@
+## LumenOS 1.6.7 · Phát hành chính thức · 2026-12-03 (chỉ Full)
+
+- **Qua chương nhanh hơn:** khi đọc tới 3 trang cuối chương và để yên 2 giây, máy giải nén và đọc sẵn chương kế (cần PSRAM trống từ 8 MiB). Lật sang chương mới thì chỉ còn bước dàn trang. Nhảy bằng Mục lục/Ghi chú đi đường cũ; đổi phông hay đóng sách thì bản đọc sẵn bị bỏ.
+- **Ít thức hơn trong Cài đặt:** các trang con chỉ có danh sách lựa chọn (Cấu hình, Phím, Tự khóa, Ngủ & nguồn, Kiểu tủ sách, phông/cỡ chữ hệ thống…) cho CPU chờ dài và hạ xung như trang gốc sau 1,5 giây yên. Bàn phím, PIN, Bluetooth, Cập nhật vẫn giữ nhịp cũ.
+- **Số pin lấy từ chip đo pin:** trang Nhật ký & Chẩn đoán hiện thời gian còn lại do chip đo pin (BQ27220) tính, có ngay thay vì đợi 20 phút (chip chưa có số thì dùng ước tính cũ). Khi sạc hiện "đầy sau … giờ … phút"; sạc xong hiện "Đã sạc đầy".
+- **Sức khỏe pin:** dòng mới hiện độ khỏe (%), số chu kỳ sạc, dung lượng khi đầy/thiết kế (mAh) và nhiệt độ pin.
+- **Đo dòng điện ngay trên máy:** log xuất ra thẻ có thêm dòng `Gauge:` và `Power: avg_ma` — dòng trung bình (mA) khi đọc, khi ở màn khác và khi khóa (từ dung lượng hao trong các lần khóa từ 10 phút, không cắm sạc). Chỉ đọc chip đo pin và chip sạc, không ghi gì vào hai chip này.
+- Kiểm thử: test mới cho đọc sẵn chương và chip đo pin; sửa fixture màn khóa theo chống dội chạm 45 ms của 1.6.5. Bản thử 1.6.6 được gộp vào bản này.
+- Chưa thử trên thiết bị nên chưa công bố mức tiết kiệm pin hay độ nhanh cụ thể. Love Book giữ nguyên 1.5.18-love.
+
 ## LumenOS 1.6.5 · Phát hành chính thức · 2026-12-01 (chỉ Full)
 
 - **OPDS an toàn hơn:** tên đăng nhập/mật khẩu chỉ gửi tới đúng máy chủ OPDS đã cài (hoặc chính máy chủ đó qua HTTPS); liên kết sang máy chủ khác vẫn tải được nhưng không kèm mật khẩu. Không theo chuyển hướng từ HTTPS xuống HTTP hay sang giao thức lạ. Tải sách có liên kết chuyển hướng (CDN) nay tải được.

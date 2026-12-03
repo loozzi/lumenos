@@ -221,8 +221,13 @@ Host tests và build thành công không thay thế nghiệm thu phần cứng.
     đồng hồ động hay ảnh đại diện. Hạn là biên phút kế tiếp hoặc lúc hết thông báo tiện ích.
   - Tệp (`files_next_tick_ms`): không ở chế độ đổi tên, đã quét xong; ở màn gốc thẻ, hạn
     theo chu kỳ 15 giây làm mới dung lượng, còn khi dung lượng chưa hợp lệ thì giữ nhịp cũ.
-  - Cài đặt (`settings_next_tick_ms`): chỉ trang gốc, không có sửa màn hình, ảnh đại
-    diện, BOOT, khởi động lại sau cập nhật, đặt lại, cuộn chờ hiển thị hay cập nhật cục bộ.
+  - Cài đặt (`settings_next_tick_ms`): trang gốc và, từ 1.6.6, các trang con chỉ gồm danh
+    sách lựa chọn (`settings_page_static`: Cấu hình, Phím, Tự khóa, hẹn giờ BLE/Wi-Fi, lịch
+    đèn, kiểu làm mới, Ngủ & nguồn, Hồ sơ, Kiểu tủ sách, phông/cỡ/tương phản hệ thống, khóa
+    PIN, menu thao tác). Bàn phím, nhập PIN, Bluetooth, cập nhật, BOOT, khôi phục thẻ,
+    phông trực tuyến, khôi phục cài đặt gốc và xuất log vẫn giữ nhịp cũ. Không có sửa màn
+    hình, ảnh đại diện, BOOT, khởi động lại sau cập nhật, đặt lại, cuộn chờ hiển thị, cập
+    nhật cục bộ hay đồng bộ KOSync đang chờ.
   - Màn chọn sách Love Book: khi đã đọc xong danh sách thư mục.
 - Kệ sách (`shelf_next_tick_ms`, từ 1.5.19): chỉ khi `s_view == SHELF` và không ở giao diện đơn giản. Trả 0 khi đang quét thẻ, đang yêu cầu mở sách hay đồng bộ, đang tải lại font, có hộp xác nhận, menu danh mục, chế độ phím kệ, phản hồi chạm, đang chờ hiện lô bìa, `s_cover_pending_mask`/`s_cover_decode_mask` khác 0, đang làm ấm bìa cho màn khóa ghép bìa, đang có phiên OPDS hoặc ghi chú, hoặc prefetch bìa chưa xong trên trang đang xem. Hạn là biên phút kế tiếp hoặc 1 giây. Kệ sách dùng ngưỡng yên 1,5 giây như các trang khác; chỉ phần đọc sách dùng 400 ms. Love Book luôn trả 0.
 - Mọi trang con vẫn trả 0, giữ nhịp 8/40 ms.

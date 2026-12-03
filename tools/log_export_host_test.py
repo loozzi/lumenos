@@ -106,11 +106,14 @@ static int esp_clk_tree_src_get_freq_hz(int src,int precision,uint32_t *hz){(voi
 #define ESP_CLK_TREE_SRC_FREQ_PRECISION_CACHED 1
 // 中文：1.5.19 电量/延迟计数使用真实实现，低电量保护用桩。/ English: real 1.5.19 power/latency counters; stubbed battery guard.
 #include "metalio_power_stats.h"
+//GAUGE
+bool metalio_gauge_get(metalio_gauge_t *g){memset(g,0,sizeof(*g));g->seq=3;g->valid=true;g->average_ma=-31;g->time_to_empty=600;g->time_to_full=65535;g->remaining_mah=1200;g->full_mah=1480;g->design_mah=1500;g->health_percent=99;g->cycles=12;g->temp_decic=-15;g->status=1;g->health_valid=true;return true;}
 static int battery_guard_level(void){return 1;}
 static int battery_guard_remaining_minutes(void){return 321;}
 static void metalio_sleep_previous_summary(char *out,size_t n){snprintf(out,n,"sleep_previous test");}
 #endif
 '''
+unit=unit.replace('//GAUGE\n',(root/'components/read_pico_pmu/include/metalio_gauge.h').read_text().replace('#pragma once','')+'\n')
 for name in ('log_export_vprintf','log_export_clear','log_snapshot','log_export_to_sd'):
  unit+=function(name,source).replace('/sdcard/','')+'\n'
 unit+=(root/'components/metalio_hw/metalio_power_stats.c').read_text()+'\n'
@@ -128,6 +131,7 @@ int main(void){
  assert(strstr(saved,"BEFORE_SD")&&!strstr(saved,"DURING_SD"));
  // 1.5.19：导出包含电量与延迟计数。/ The export includes power and latency counters.
  assert(strstr(saved,"Power: wait_idle_ms=1200 waits_idle=1 ")&&strstr(saved,"scans GC=1 GL=0 DU=0")&&strstr(saved,"battery_level=1 remaining_min=321"));
+ assert(strstr(saved,"Power: avg_ma reading=-1 other=-1 locked=-1 ")&&strstr(saved,"Gauge: avg_ma=-31 tte_min=600 ttf_min=65535 remaining_mah=1200 full_mah=1480 design_mah=1500 soh=99 cycles=12 temp_c=-1.5 "));
  assert(strstr(saved,"Latency turn: <50=0 <100=1 ")&&strstr(saved,"p50<=100 p95<=100")&&strstr(saved,"Latency boot: <50=0"));
  assert(!depth&&allocated==freed);
  inject=false;

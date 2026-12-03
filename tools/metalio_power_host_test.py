@@ -50,6 +50,11 @@ static esp_err_t metalio_read(unsigned a,unsigned r,void *out,size_t n){
  assert((a==0x55&&(r==8||r==0x2c||r==0x0c)&&n==2)||(a==0x6b&&(r==0x38||r==0x1e||r==0x16||r==0x18)&&n==1));
  uint8_t *p=out;p[0]=value&255;if(n==2)p[1]=value>>8;return ESP_OK;
 }
+// 1.6.6 电量计快照在 metalio_gauge_host_test.py 单独验证；此处保持原读次数。
+// The 1.6.6 gauge snapshot is checked by metalio_gauge_host_test.py; keep the original read counts here.
+#define METALIO_GAUGE_STATUS_FC 0x0200u
+static struct {bool valid,plugged,full;uint16_t status;} s_gauge;
+static void gauge_sample(int64_t now,bool plugged){(void)now;s_gauge.plugged=plugged;}
 static int volume_lock,volume_events[8];
 static unsigned volume_head,volume_count;
 static bool volume_sampling_pending;

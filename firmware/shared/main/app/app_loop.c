@@ -2434,6 +2434,9 @@ void app_loop_run(const app_loop_config_t* config) {
         uint32_t wait_ms=app_wait_ms_capped(wait_now,(uint32_t)current_tick_ms,can_extend&&page_deadline>0,
                                    input_pending,deadlines,sizeof(deadlines)/sizeof(deadlines[0]),APP_WAIT_STATIC_CAP_MS);
         s_latency_input_us=0;
+        // 1.6.6：电流统计按阅读正文/其他归类，仅供日志。/ 1.6.6: attribute current samples to reader body/other, logs only.
+        metalio_power_set_context(current==&app_book&&app_book_reader_body_visible()?METALIO_POWER_CTX_READING:METALIO_POWER_CTX_OTHER,
+                                  esp_timer_get_time());
         (void)metalio_cpu_idle_begin(can_extend&&page_deadline>0,wait_ms);
         const int64_t wait_started_us=esp_timer_get_time();
         wake_reasons=metalio_ui_wake_wait(wait_ms);

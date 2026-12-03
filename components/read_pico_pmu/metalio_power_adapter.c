@@ -6,6 +6,8 @@
 #include "read_pico_pmu.h"
 #include "power_double_click.h"
 #include "metalio_hw.h"
+#include "metalio_gauge.h"
+#include "metalio_power_stats.h"
 #include "esp_system.h"
 #include "esp_mac.h"
 #include "esp_timer.h"
@@ -247,6 +249,46 @@ static esp_err_t charger_init(void) {
     ESP_LOGI("metalio_power","CX25601N init=%s part=%02x",esp_err_to_name(err),err==ESP_OK?part:0);
     return err;
 }
+/* ---- BQ27220 只读快照 / BQ27220 read-only snapshot ---- */
+// 命令码见 TI SLUUBD4A 表3-1；均为两字节小端。/ Command codes from TI SLUUBD4A Table 3-1; all little-endian words.
+static metalio_gauge_t s_gauge;
+static int64_t s_gauge_health_at;
+static bool gauge_word(uint8_t reg,uint16_t *out) {
+    uint8_t r[2];
+    if (metalio_read(0x55,reg,r,2)!=ESP_OK) return false;
+    *out=(uint16_t)(r[0]|r[1]<<8);
+    return true;
+}
+static void gauge_sample(int64_t now,bool plugged) {
+    metalio_gauge_t g=s_gauge;
+    uint16_t status,temp,rem,full,avg,tte,ttf;
+    g.plugged=plugged;
+    g.valid=gauge_word(0x0a,&status)&&gauge_word(0x06,&temp)&&gauge_word(0x10,&rem)&&gauge_word(0x12,&full)&&
+            gauge_word(0x14,&avg)&&gauge_word(0x16,&tte)&&gauge_word(0x18,&ttf);
+    if (g.valid) {
+        g.status=status; g.average_ma=(int16_t)avg; g.time_to_empty=tte; g.time_to_full=ttf;
+        g.remaining_mah=rem; g.full_mah=full;
+        g.temp_decic=(int16_t)((int)temp-2732);
+        g.full=plugged&&(status&METALIO_GAUGE_STATUS_FC);
+        // 健康度/循环/设计容量变化很慢，10分钟读一次。/ Health, cycles and design capacity change slowly; read every 10 minutes.
+        if (!g.health_valid || !s_gauge_health_at || now-s_gauge_health_at>=INT64_C(600000000)) {
+            uint16_t soh,cycles,design;
+            g.health_valid=gauge_word(0x2e,&soh)&&gauge_word(0x2a,&cycles)&&gauge_word(0x3c,&design)&&soh<=100;
+            if (g.health_valid) { g.health_percent=(uint8_t)soh; g.cycles=cycles; g.design_mah=design; s_gauge_health_at=now; }
+        }
+        ++g.seq;
+        const bool discharging=!plugged&&(g.average_ma<0||(status&METALIO_GAUGE_STATUS_DSG));
+        metalio_power_note_gauge(now,g.average_ma,g.remaining_mah,discharging);
+    } else {
+        g.full=false;
+    }
+    s_gauge=g;
+}
+bool metalio_gauge_get(metalio_gauge_t *out) {
+    if (!out || !s_gauge.seq) return false;
+    *out=s_gauge;
+    return s_gauge.valid;
+}
 static void battery(void) {
     int64_t now=esp_timer_get_time(); if (battery_at && now-battery_at<2000000) return;
     battery_at=now;
@@ -294,7 +336,12 @@ static void battery(void) {
             else state.flags &= ~PMU_STATUS_BATTERY_VALID;
         }
     }
+    // CX25601N 0x1E低3位：0无输入、7为本机OTG输出，其余为外部输入。/ CX25601N 0x1E bits0..2: 0 none, 7 local OTG, otherwise external input.
+    gauge_sample(now,status_ok&&(charger&7)!=0&&(charger&7)!=7);
     }
+    // 插拔状态每2秒更新；充满标志沿用最近一次电量计状态。/ Plug state refreshes every 2 s; full uses the latest gauge status.
+    if (status_ok) s_gauge.plugged=(charger&7)!=0&&(charger&7)!=7;
+    s_gauge.full=s_gauge.valid&&s_gauge.plugged&&(s_gauge.status&METALIO_GAUGE_STATUS_FC);
     state.status_ok=(state.flags&PMU_STATUS_BATTERY_VALID)!=0 || charger_ok || current_ok || (!known&&charging);
     // 单次I2C失败仅短暂保留已确认图标；明确拔电/停止/OTG立即清除，六秒内无有效依据则过期。
     // Briefly retain a confirmed icon through an I2C fault; explicit discharge/disable/OTG clears it immediately, and evidence expires within six seconds.
