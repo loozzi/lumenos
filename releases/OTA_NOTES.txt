@@ -1,1 +1,1 @@
-LumenOS 1.6.7: Qua chương nhanh hơn nhờ đọc sẵn chương kế. Pin: thời gian còn lại và sạc đầy từ chip đo pin, sức khỏe pin, đo mA ngay trên máy (log). Ít thức hơn trong Cài đặt.
+LumenOS 1.6.8: Thêm mục Ứng dụng trên thanh điều hướng với Flashcard và trò chơi Sudoku ba mức Dễ/Trung bình/Khó, có ghi chú, hoàn tác và lưu ván đang chơi.

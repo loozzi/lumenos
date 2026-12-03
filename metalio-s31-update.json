@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "edition": "full",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "project": "Kiikoread_Metalio_S31",
   "board": "Metalio-EINK4-Plus-S31",
   "layout": "metalio-s31-dual-5m-v1",
@@ -9,8 +9,8 @@
   "usb_only": false,
   "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
   "flash_page": "https://loozzi.github.io/lumenos/",
-  "previous_version": "1.6.5",
-  "notes": "LumenOS 1.6.7: Qua chương nhanh hơn nhờ đọc sẵn chương kế. Pin: thời gian còn lại và sạc đầy từ chip đo pin, sức khỏe pin, đo mA ngay trên máy (log). Ít thức hơn trong Cài đặt.",
+  "previous_version": "1.6.7",
+  "notes": "LumenOS 1.6.8: Thêm mục Ứng dụng trên thanh điều hướng với Flashcard và trò chơi Sudoku ba mức Dễ/Trung bình/Khó, có ghi chú, hoàn tác và lưu ván đang chơi.",
   "usb_parts": {
     "bootloader.bin": {
       "size": 22448,
@@ -24,15 +24,15 @@
     },
     "storage-empty.bin": {
       "size": 5898240,
-      "sha256": "2f64a6333804e71e8df0f274220da7ce65e1609fa5fff66f54007f1298fed2ff",
-      "md5": "427c0020f32fce6cbbf570bbe3029534"
+      "sha256": "efd27bca19e0156c50b5ffcbd0e2c26325a4a6876100276a0daddd5d9868d89b",
+      "md5": "856195a531c5d4b594e5ca94f79b7df3"
     }
   },
   "clean_image": {
-    "sha256": "c43e69ec1eb0c5538bd8179bcbf607d1ca3f3030f7fbd3665d9314f5f1aa41e1",
-    "md5": "7fd71db8d34af49fc6d3156b35476d46"
+    "sha256": "319dae7f1c3b2983ac2516eae39e7deae6a5d9ec30497c4f8faea24367c3fd4a",
+    "md5": "4641a385298bae57637567aac3c0c04a"
   },
-  "size": 5052256,
-  "sha256": "2bd5bd48086bb1200326013aa9622960a03dbee9289d6975f63235828448d5e5",
-  "md5": "3c538efbaaec9afa1436fdcaf943e1cf"
+  "size": 5064704,
+  "sha256": "40eb258273916571ab3ad7512cb31ca402f255231645ff2113eb8acc68e0c54c",
+  "md5": "41678936497f24f5e4cee8f66340dc06"
 }

@@ -59,6 +59,11 @@ static const EpdRect k_forgot = {36, 930, 296, 96};
 static const EpdRect k_remember = {352, 930, 296, 96};
 
 static char s_requested[96];
+// 由“Ứng dụng”网格进入：返回目标与底栏高亮随之改变。/ Entered from the Apps grid: changes the back target and tab highlight.
+static bool s_from_apps_pending, s_from_apps;
+extern const app_desc_t app_apps;
+void app_vocab_request_from_apps(void) { s_from_apps_pending = true; }
+static int nav_tab(void) { return s_from_apps ? UI_NAV_TAB_APPS : 0; }
 static int64_t now_unix(void) { return (int64_t)time(NULL); }
 
 bool app_vocab_request_open(const char *path) {
@@ -221,7 +226,7 @@ static void render_main(uint8_t *fb) {
         wrap_draw(fb, 48, 220, 588, 26, 44, 8,
                   "Chép tệp CSV vào thư mục /vocab trên thẻ nhớ. Dòng đầu là tên cột; bắt buộc có english và "
                   "vietnamese, có thể thêm type, pronounce, explain, example, example_vietnamese.", true);
-        ui_nav_draw(fb, 0);
+        ui_nav_draw(fb, nav_tab());
         return;
     }
     ui_fill_round_rect(fb, k_pack, 24, 0xf0);
@@ -246,7 +251,7 @@ static void render_main(uint8_t *fb) {
         row(fb, k_lock, "Hiện từ trên màn khóa", s_progress.show_lock ? "Bật" : "Tắt");
     }
     if (s_message[0]) wrap_draw(fb, 48, 810, 588, 22, 36, 3, s_message, true);
-    ui_nav_draw(fb, 0);
+    ui_nav_draw(fb, nav_tab());
 }
 
 static void render_card(uint8_t *fb) {
@@ -280,7 +285,7 @@ static void render_card(uint8_t *fb) {
         button(fb, k_forgot, "Quên", false);
         button(fb, k_remember, "Nhớ", true);
     }
-    ui_nav_draw(fb, 0);
+    ui_nav_draw(fb, nav_tab());
 }
 
 static void render_done(uint8_t *fb) {
@@ -290,7 +295,7 @@ static void render_done(uint8_t *fb) {
     ui_text_box(fb, (EpdRect){48, 300, 588, 60}, 32, line, EPD_DRAW_ALIGN_CENTER, false);
     if (s_message[0]) wrap_draw(fb, 48, 400, 588, 22, 36, 3, s_message, true);
     button(fb, k_study, "Về Từ vựng", true);
-    ui_nav_draw(fb, 0);
+    ui_nav_draw(fb, nav_tab());
 }
 
 static void render(app_ctx_t *ctx, uint8_t *fb) {
@@ -325,7 +330,7 @@ static app_redraw_t answer(bool remembered) {
 
 static app_redraw_t back(app_ctx_t *ctx) {
     if (s_view != VIEW_MAIN) { save(); s_view = VIEW_MAIN; return APP_REDRAW_PAGE; }
-    ctx->request_app = app_home_page();
+    ctx->request_app = s_from_apps ? &app_apps : app_home_page();
     return APP_REDRAW_NONE;
 }
 
@@ -375,6 +380,8 @@ static app_redraw_t vocab_key_event(app_ctx_t *ctx, int key) {
 
 static void vocab_enter(app_ctx_t *ctx) {
     (void)ctx;
+    s_from_apps = s_from_apps_pending;
+    s_from_apps_pending = false;
     s_view = VIEW_MAIN;
     scan_packs();
     pick_active();

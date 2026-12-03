@@ -18,6 +18,8 @@ extern const app_desc_t app_device_settings;
 #include "firmware_edition.h"
 #if !DPREADER_LOVE_BOOK
 extern const app_desc_t app_vocab;
+extern const app_desc_t app_apps;
+extern const app_desc_t app_sudoku;
 #endif
 
 // 正式产品页面清单；工厂测试与历史示例不进入用户导航。
@@ -32,6 +34,10 @@ static const app_desc_t* const s_apps[] = {
 #if !DPREADER_LOVE_BOOK
     // 用户2026-11-25：Full 的词汇学习页，只从首页或文件进入。/ User 2026-11-25: Full vocabulary page, opened from Home or Files.
     &app_vocab,
+    // 用户2026-12-03：底栏“Ứng dụng”网格页与 Sudoku；追加在末尾以保留既有序号。
+    // User 2026-12-03: the Apps tab grid and Sudoku, appended to keep existing indices.
+    &app_apps,
+    &app_sudoku,
 #endif
 };
 

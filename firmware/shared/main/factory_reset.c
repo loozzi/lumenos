@@ -24,7 +24,7 @@ esp_err_t app_factory_reset(void) {
 #else
         "rp_wifi",
 #endif
-        "rp_blestate", "rp_blebind", "rp_blebond", "nimble_bond",
+        "rp_blestate", "rp_blebind", "rp_blebond", "nimble_bond", "lumen_sudoku",
         // 凭据最后处理；上面的存储失败不提前移除密码。/ Process credentials last, after other namespaces succeed.
         DPREADER_BOARD_LOCK_NAMESPACE
     };

@@ -110,6 +110,7 @@ METALIO_TAIL_ICONS = (
     "rotate-ccw-square", # 快捷设置·横竖屏 / quick settings, orientation
     "sparkles",          # 快捷设置·全屏刷新 / quick settings, full refresh
     "settings",          # 底栏·圆形设置键 / nav round settings button
+    "layout-grid",       # 底栏·应用 / nav Apps tab
 )
 
 def icons_for_board(board):
