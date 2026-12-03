@@ -1,1 +1,1 @@
-LumenOS 1.6.5: OPDS chỉ gửi mật khẩu tới đúng máy chủ, tải được sách qua link chuyển hướng. Bớt lật hai trang một lúc. Mục lục TXT nhận tiêu đề chương dài.
+LumenOS 1.6.7: Qua chương nhanh hơn nhờ đọc sẵn chương kế. Pin: thời gian còn lại và sạc đầy từ chip đo pin, sức khỏe pin, đo mA ngay trên máy (log). Ít thức hơn trong Cài đặt.
