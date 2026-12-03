@@ -41,6 +41,8 @@
 #include "battery_guard.h"
 #if DPREADER_BOARD_METALIO47
 #include "metalio_power_stats.h"
+#include "metalio_gauge.h"
+#include <stdlib.h>
 #endif
 
 #define LOG_BUF_SIZE (32 * 1024)
@@ -270,6 +272,19 @@ esp_err_t log_export_to_sd(char *out_path, size_t out_path_size, char *err_msg, 
         (unsigned long long)power.lamp_on_ms,(unsigned long long)power.lamp_level_ms,(unsigned long)power.locks,
         power.lock_soc,(unsigned)power.lock_mv,power.unlock_soc,(unsigned)power.unlock_mv,
         (unsigned)battery_guard_level(),battery_guard_remaining_minutes());
+    // 1.6.6：BQ27220实测平均电流（阅读/其他/锁屏）与电量计快照。/ 1.6.6: measured BQ27220 average current (reading/other/lock) and gauge snapshot.
+    fprintf(f,"Power: avg_ma reading=%d other=%d locked=%d reading_ms=%llu other_ms=%llu lock_drain_mah=%lu lock_drain_ms=%llu locks_counted=%lu\n",
+        metalio_power_average_ma(&power,METALIO_POWER_CTX_READING),metalio_power_average_ma(&power,METALIO_POWER_CTX_OTHER),
+        metalio_power_average_ma(&power,METALIO_POWER_CTX_LOCKED),
+        (unsigned long long)power.ctx_ms[METALIO_POWER_CTX_READING],(unsigned long long)power.ctx_ms[METALIO_POWER_CTX_OTHER],
+        (unsigned long)power.lock_drain_mah,(unsigned long long)power.lock_drain_ms,(unsigned long)power.lock_drain_samples);
+    metalio_gauge_t gauge;
+    if(metalio_gauge_get(&gauge))
+        fprintf(f,"Gauge: avg_ma=%d tte_min=%u ttf_min=%u remaining_mah=%u full_mah=%u design_mah=%u soh=%u cycles=%u temp_c=%s%d.%d status=%04x plugged=%u full=%u health_valid=%u seq=%lu\n",
+            gauge.average_ma,(unsigned)gauge.time_to_empty,(unsigned)gauge.time_to_full,(unsigned)gauge.remaining_mah,
+            (unsigned)gauge.full_mah,(unsigned)gauge.design_mah,(unsigned)gauge.health_percent,(unsigned)gauge.cycles,
+            gauge.temp_decic<0?"-":"",abs(gauge.temp_decic)/10,abs(gauge.temp_decic)%10,(unsigned)gauge.status,gauge.plugged,gauge.full,gauge.health_valid,(unsigned long)gauge.seq);
+    else fprintf(f,"Gauge: unavailable\n");
     static const char *const latency_names[METALIO_LATENCY_COUNT]={"turn","ui","unlock","boot","open","chapter"};
     for(unsigned k=0;k<METALIO_LATENCY_COUNT;++k) {
         const uint32_t *h=power.latency[k];

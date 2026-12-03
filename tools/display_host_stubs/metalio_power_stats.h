@@ -16,3 +16,6 @@ static inline void metalio_power_note_lock(bool locking, int soc, unsigned mv) {
 static inline void metalio_power_note_latency(metalio_latency_kind_t kind, uint32_t elapsed_ms) { (void)kind; (void)elapsed_ms; }
 static inline void metalio_power_mark_unlock(int64_t now_us) { (void)now_us; }
 static inline int64_t metalio_power_take_unlock_mark(void) { return 0; }
+typedef enum { METALIO_POWER_CTX_OTHER = 0, METALIO_POWER_CTX_READING, METALIO_POWER_CTX_LOCKED, METALIO_POWER_CTX_COUNT } metalio_power_ctx_t;
+static inline void metalio_power_set_context(metalio_power_ctx_t ctx, int64_t now_us) { (void)ctx; (void)now_us; }
+static inline void metalio_power_note_gauge(int64_t now_us, int average_ma, unsigned remaining_mah, bool discharging) { (void)now_us; (void)average_ma; (void)remaining_mah; (void)discharging; }

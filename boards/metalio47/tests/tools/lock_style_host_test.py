@@ -61,6 +61,8 @@ static const pmu_snapshot_t *read_pico_pmu_get(void){return &pmu_snapshot;}
 static int pmu_battery_percent(const pmu_snapshot_t*p){(void)p;return 50;}
 static unsigned lock_notes,unlock_marks;
 static void metalio_power_note_lock(bool locking,int soc,unsigned mv){(void)locking;assert(soc==50&&mv==3800);++lock_notes;}
+typedef enum{METALIO_POWER_CTX_OTHER,METALIO_POWER_CTX_READING,METALIO_POWER_CTX_LOCKED}metalio_power_ctx_t;
+static void metalio_power_set_context(metalio_power_ctx_t ctx,int64_t now_us){(void)ctx;(void)now_us;}
 static void metalio_power_mark_unlock(int64_t now){(void)now;++unlock_marks;}
 static bool app_lock_prepare_resources(void){++prepares;return !prepare_fail&&!ota_busy;}
 static void book_lock_signature_draw(uint8_t*f){(void)f;++signatures;}

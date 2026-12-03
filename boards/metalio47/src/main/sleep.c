@@ -1017,6 +1017,7 @@ void enter_lock_and_sleep(
     {
         const pmu_snapshot_t *pmu=read_pico_pmu_get();
         metalio_power_note_lock(true,pmu_battery_percent(pmu),pmu?pmu->battery_mv:0);
+        metalio_power_set_context(METALIO_POWER_CTX_LOCKED,esp_timer_get_time());
     }
     s_lock_sleep_touch=touch;
     lock_hint_begin(hl);

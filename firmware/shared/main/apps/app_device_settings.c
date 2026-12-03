@@ -73,6 +73,10 @@
 #include "read_pico_crashlog.h"
 #include "ble_page_turner.h"
 #include "read_pico_pmu.h"
+#if DPREADER_BOARD_METALIO47
+#include "metalio_gauge.h"
+#endif
+#include <stdlib.h>
 #include "read_pico_pmu_protocol.h"
 #include "read_pico_transfer.h"
 #include "esp_log.h"
@@ -2271,35 +2275,57 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
         char v_line[80];
         const esp_app_desc_t *app_d = esp_app_get_description();
         snprintf(v_line, sizeof(v_line), "Firmware: %s (%s)", app_d ? app_d->version : DPREADER_FIRMWARE_VERSION, DPREADER_LOVE_BOOK ? "Love Book / S31" : "Full / S31");
-        ui_text_caption(fb,(EpdRect){56,294,572,54},22,v_line,EPD_DRAW_ALIGN_LEFT,false);
+        ui_text_caption(fb,(EpdRect){56,288,572,48},22,v_line,EPD_DRAW_ALIGN_LEFT,false);
         char heap_line[80];
         snprintf(heap_line, sizeof(heap_line), "RAM trống: %u KB · PSRAM trống: %u KB",
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
-        ui_text_caption(fb,(EpdRect){56,350,572,54},20,heap_line,EPD_DRAW_ALIGN_LEFT,false);
+        ui_text_caption(fb,(EpdRect){56,338,572,48},20,heap_line,EPD_DRAW_ALIGN_LEFT,false);
         const pmu_snapshot_t *pmu = read_pico_pmu_get();
         char bat_line[112];
         if (pmu) {
             int pct = pmu_battery_percent(pmu);
             bool chg = pmu_battery_charging(pmu);
-            // 估算只在有足够放电样本且未充电时显示。/ Show the estimate only with enough discharge samples and no charging.
+            // 1.6.6：优先用BQ27220的剩余/充满时间；无效时退回自算估计（只在放电时）。
+            // 1.6.6: prefer BQ27220 time to empty/full; fall back to the local estimate (discharging only).
+            metalio_gauge_t gauge;
+            const bool gauge_ok = metalio_gauge_get(&gauge);
             int remaining = battery_guard_remaining_minutes();
-            char estimate[40] = "";
-            if (remaining >= 60) snprintf(estimate, sizeof(estimate), " · Còn khoảng %d giờ đọc", (remaining + 30) / 60);
+            if (gauge_ok && !chg && !gauge.plugged && gauge.time_to_empty != METALIO_GAUGE_TIME_NONE)
+                remaining = gauge.time_to_empty;
+            char estimate[64] = "";
+            if (gauge_ok && gauge.full) snprintf(estimate, sizeof(estimate), " · Đã sạc đầy");
+            else if (chg && gauge_ok && gauge.time_to_full != METALIO_GAUGE_TIME_NONE && gauge.time_to_full > 0) {
+                const int minutes = gauge.time_to_full;
+                if (minutes >= 60) snprintf(estimate, sizeof(estimate), " · Đang sạc, đầy sau %d giờ %d phút", minutes / 60, minutes % 60);
+                else snprintf(estimate, sizeof(estimate), " · Đang sạc, đầy sau %d phút", minutes);
+            } else if (chg) snprintf(estimate, sizeof(estimate), " · Đang sạc");
+            else if (remaining >= 60) snprintf(estimate, sizeof(estimate), " · Còn khoảng %d giờ đọc", (remaining + 30) / 60);
             else if (remaining >= 0) snprintf(estimate, sizeof(estimate), " · Còn khoảng %d phút đọc", remaining);
-            snprintf(bat_line, sizeof(bat_line), "Pin: %d%% (%u mV) %s%s", pct >= 0 ? pct : 0, (unsigned)pmu->battery_mv, chg ? "· Đang sạc" : "", estimate);
+            snprintf(bat_line, sizeof(bat_line), "Pin: %d%% (%u mV)%s", pct >= 0 ? pct : 0, (unsigned)pmu->battery_mv, estimate);
         } else {
             snprintf(bat_line, sizeof(bat_line), "Pin: Đang đo...");
         }
-        ui_text_caption(fb,(EpdRect){56,406,572,54},20,bat_line,EPD_DRAW_ALIGN_LEFT,false);
+        ui_text_caption(fb,(EpdRect){56,388,572,48},20,bat_line,EPD_DRAW_ALIGN_LEFT,false);
+        char health_line[112];
+        metalio_gauge_t health;
+        if (metalio_gauge_get(&health) && health.health_valid) {
+            const int t = health.temp_decic;
+            snprintf(health_line, sizeof(health_line), "Sức khỏe pin: %u%% · %u chu kỳ · %u/%u mAh · %s%d,%d°C",
+                     (unsigned)health.health_percent, (unsigned)health.cycles, (unsigned)health.full_mah,
+                     (unsigned)health.design_mah, t < 0 ? "-" : "", abs(t) / 10, abs(t) % 10);
+        } else {
+            snprintf(health_line, sizeof(health_line), "Sức khỏe pin: Đang đo...");
+        }
+        ui_text_caption(fb,(EpdRect){56,438,572,48},20,health_line,EPD_DRAW_ALIGN_LEFT,false);
         read_pico_sd_info_t sd = {0};
         read_pico_sd_get_info(&sd);
         char sd_line[80];
         snprintf(sd_line, sizeof(sd_line), "Thẻ nhớ SD: %s", sd.mounted ? "Đã nhận (Sẵn sàng xuất log)" : "Chưa cắm / Không nhận");
-        ui_text_caption(fb,(EpdRect){56,462,572,54},20,sd_line,EPD_DRAW_ALIGN_LEFT,false);
+        ui_text_caption(fb,(EpdRect){56,488,572,48},20,sd_line,EPD_DRAW_ALIGN_LEFT,false);
         char ble_line[80];
         snprintf(ble_line, sizeof(ble_line), "Bluetooth: %s", ble_pt_connected() ? ble_pt_connected_name() : (ble_pt_running() ? "Bật (Chưa kết nối)" : "Tắt"));
-        ui_text_caption(fb,(EpdRect){56,518,572,54},20,ble_line,EPD_DRAW_ALIGN_LEFT,false);
+        ui_text_caption(fb,(EpdRect){56,538,572,48},20,ble_line,EPD_DRAW_ALIGN_LEFT,false);
         EpdRect log_box = {36, 620, 612, 230};
         settings_card(fb, log_box, 18, 0xf0, 0x50);
         char preview[768] = {0};
