@@ -1,3 +1,11 @@
+## LumenOS 1.6.8 · Phát hành chính thức · 2026-12-03 (chỉ Full)
+
+- **Mục Ứng dụng mới trên thanh điều hướng:** thanh dưới có thêm nút "Ứng dụng" (biểu tượng lưới) cạnh Trang chủ, Kệ sách, Tệp tin. Bấm vào sẽ thấy các ứng dụng xếp dạng lưới: Sudoku và Flashcard (trang học từ bằng thẻ đã có, vẫn mở được từ Trang chủ và Tệp tin). Mở Flashcard từ lưới thì nút quay lại trở về lưới.
+- **Sudoku:** ba mức Dễ (40 số cho sẵn), Trung bình (32) và Khó (25). Đề sinh ngay trên máy và luôn chỉ có một lời giải. Chạm ô rồi chạm số để điền, chạm lại đúng số đó để xoá. Có Ghi chú (số nhỏ trong ô), Xoá, Hoàn tác (tối đa 64 bước, phím phải cũng hoàn tác). Ô trùng số trong hàng, cột hoặc khối có tam giác ở góc. Các ô cùng số với ô đang chọn được đóng khung. Mỗi phím số hiện còn thiếu bao nhiêu.
+- Số cho sẵn in to và đậm, số bạn điền nhỏ hơn. Bàn cờ chỉ dùng đen trắng nên mỗi lần điền chỉ làm mới nhanh vùng nội dung; cứ 16 lần thì làm mới cả trang để xoá bóng mờ (phím giữa cũng làm mới).
+- Ván đang chơi được lưu khi rời trang, khi khoá máy, sau mỗi 10 nước và khi giải xong; mở lại thì có nút "Tiếp tục". Thời gian chỉ tính lúc đang chơi: giữa hai lần chạm tính tối đa 5 phút. Khôi phục cài đặt gốc sẽ xoá ván lưu.
+- Kiểm thử: test mới cho phần sinh đề Sudoku (120 đề, kiểm tra một lời giải duy nhất), ghi chú, hoàn tác, ô trùng, giải xong và kiểm tra ván lưu. Chưa thử trên thiết bị.
+
 ## LumenOS 1.6.7 · Phát hành chính thức · 2026-12-03 (chỉ Full)
 
 - **Qua chương nhanh hơn:** khi đọc tới 3 trang cuối chương và để yên 2 giây, máy giải nén và đọc sẵn chương kế (cần PSRAM trống từ 8 MiB). Lật sang chương mới thì chỉ còn bước dàn trang. Nhảy bằng Mục lục/Ghi chú đi đường cũ; đổi phông hay đóng sách thì bản đọc sẵn bị bỏ.

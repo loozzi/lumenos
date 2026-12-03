@@ -8,6 +8,7 @@
 #pragma once
 
 #include "app.h"
+#include "firmware_edition.h"
 #include "ui_nav_layout.h"
 
 #define UI_NAV_BACK_BORDER_GRAY 0x58

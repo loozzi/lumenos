@@ -14,7 +14,7 @@ STUBS = {
 #include <stddef.h>
 typedef struct {int x,y,width,height;} EpdRect;
 typedef int ui_icon_t;
-enum {UI_ICON_HOUSE=1,UI_ICON_LIBRARY_BIG,UI_ICON_FOLDER,UI_ICON_SETTINGS,UI_ICON_ARROW_LEFT,UI_ICON_FOLDER_OPEN,UI_ICON_SLIDERS_HORIZONTAL};
+enum {UI_ICON_HOUSE=1,UI_ICON_LIBRARY_BIG,UI_ICON_FOLDER,UI_ICON_SETTINGS,UI_ICON_ARROW_LEFT,UI_ICON_FOLDER_OPEN,UI_ICON_SLIDERS_HORIZONTAL,UI_ICON_LAYOUT_GRID};
 enum {EPD_ROT_LANDSCAPE,EPD_ROT_PORTRAIT,EPD_ROT_INVERTED_LANDSCAPE,EPD_ROT_INVERTED_PORTRAIT};
 #define UI_GRAY_WHITE 0xff
 #define UI_GRAY_BLACK 0x00
@@ -41,7 +41,7 @@ extern void (*ui_soft_card_hook)(uint8_t *framebuffer, EpdRect rect, int radius)
                        "static inline void *heap_caps_malloc(size_t n,int caps){(void)caps;return malloc(n);}\n"
                        "static inline void heap_caps_free(void *p){free(p);}\n",
     "settings.h": "#pragma once\n#include <stdbool.h>\nbool app_settings_main_fast_refresh(void);\n",
-    "ui_nav_layout.h": "#pragma once\n#define UI_NAV_TOUCH_TOP 1100\n",
+    "ui_nav_layout.h": "#pragma once\n#define UI_NAV_TOUCH_TOP 1100\n#define UI_NAV_TAB_APPS 4\n#define UI_NAV_HAS_APPS 1\n",
     "ui_nav.h": "#pragma once\n#include \"ui_kit.h\"\nint ui_nav_hit(int x,int y);\nEpdRect ui_nav_tab_rect(int tab);\n",
 }
 

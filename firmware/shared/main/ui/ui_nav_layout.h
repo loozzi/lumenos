@@ -13,3 +13,11 @@
 // Round content inward to 32 columns; marker-only or fused fast scans end before any icon ink.
 #define UI_NAV_REFRESH_END (UI_NAV_TOP & ~31)
 #define UI_NAV_MARKER_SCAN_END ((UI_NAV_MARKER_BOTTOM + 31) & ~31)
+// 底栏“Ứng dụng”栏序号；仅 S31 Full 显示，精简界面不显示。
+// Apps tab index; shown on S31 Full only and hidden in the simple UI.
+#define UI_NAV_TAB_APPS 4
+#if DPREADER_BOARD_METALIO47 && !DPREADER_LOVE_BOOK
+#define UI_NAV_HAS_APPS 1
+#else
+#define UI_NAV_HAS_APPS 0
+#endif

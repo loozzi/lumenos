@@ -24,6 +24,8 @@ bool app_book_progress_saved(void);
 bool app_image_request_open(const char *path);
 /// 打开 /vocab 下的词汇包；其他位置返回 false。/ Open a vocabulary pack in /vocab; false elsewhere.
 bool app_vocab_request_open(const char *path);
+/// 从“Ứng dụng”网格打开：返回网格并高亮该栏。/ Opened from the Apps grid: back returns there and the Apps tab is highlighted.
+void app_vocab_request_from_apps(void);
 void app_files_request_folder(int folder);
 void app_book_request_manage(void);
 void app_book_request_opds(void);

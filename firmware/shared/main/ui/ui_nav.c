@@ -34,6 +34,9 @@
 #endif
 #include "ttf_font.h"
 #include "ui_font.h"
+#if UI_NAV_HAS_APPS
+extern const app_desc_t app_apps;
+#endif
 
 // 底栏图标盒、返回键箭头、充电闪电的边长。
 // Box sizes for the bar icons, the back chevron and the charging bolt.
@@ -168,7 +171,7 @@ static void fit_status_title(char *text, int width) {
     if (len && len + sizeof("…") <= 96) strcat(text, "…");
 }
 
-static const char *const s_nav_labels[] = {"Trang chủ", "Kệ sách", "Tệp tin", "Cài đặt"};
+static const char *const s_nav_labels[] = {"Trang chủ", "Kệ sách", "Tệp tin", "Cài đặt", "Ứng dụng"};
 static int s_power_signature=-1000;
 static int power_signature(void) {
     const pmu_snapshot_t *pmu=read_pico_pmu_get();
@@ -242,11 +245,27 @@ static void icon(uint8_t *fb, int tab, int cx, int y) {
 #define NAV_PILL_PAD_L 26
 #define NAV_PILL_GAP 12
 #define NAV_PILL_PAD_R 30
+// 胶囊内三栏时未选中项最小宽度；四栏（含应用）时收窄。/ Idle slot minimum with three capsule tabs; narrower with four (Apps).
 #define NAV_IDLE_MIN_W 110
+#define NAV_IDLE_MIN_W_APPS 84
+#define NAV_SLOTS 5
 
 typedef struct { EpdRect rect; int tab; } nav_slot_t;
 // 上次绘制的选中项与药丸宽度；命中与点击反馈沿用同一几何。/ Last painted selection and pill width; hits and feedback reuse that geometry.
 static int s_nav_active = -1, s_nav_wide = 0;
+
+// 胶囊内各栏顺序；设置为右侧独立圆键。/ Capsule tab order; Settings is the separate round key.
+#if UI_NAV_HAS_APPS
+static const int k_capsule_tabs[] = {0, 1, 2, UI_NAV_TAB_APPS};
+#else
+static const int k_capsule_tabs[] = {0, 1, 2};
+#endif
+#define NAV_CAPSULE_TABS ((int)(sizeof(k_capsule_tabs) / sizeof(k_capsule_tabs[0])))
+static bool nav_in_capsule(int tab) {
+    for (int i = 0; i < NAV_CAPSULE_TABS; ++i) if (k_capsule_tabs[i] == tab) return true;
+    return false;
+}
+static int nav_idle_min(void) { return NAV_CAPSULE_TABS > 3 ? NAV_IDLE_MIN_W_APPS : NAV_IDLE_MIN_W; }
 
 static const char *nav_label(int tab) {
     return app_settings_simple_ui() && tab == 0 ? "Đọc tiếp" : s_nav_labels[tab];
@@ -256,24 +275,25 @@ static EpdRect nav_inner(void) {
                      NAV_CAPSULE_W - 2 * NAV_INSET, NAV_BAR_H - 2 * NAV_INSET};
 }
 static int nav_wide_width(int active) {
-    if (active < 0 || active > 2 || app_settings_simple_ui()) return 0;
+    if (!nav_in_capsule(active) || app_settings_simple_ui()) return 0;
     const int inner = nav_inner().width;
     int width = NAV_PILL_PAD_L + NAV_ICON_PX + NAV_PILL_GAP +
                 ui_text_fixed_width_px(NAV_LABEL_PX, nav_label(active)) + NAV_PILL_PAD_R;
-    const int max = inner - 2 * NAV_IDLE_MIN_W;
+    const int max = inner - (NAV_CAPSULE_TABS - 1) * nav_idle_min();
     return width < 200 ? 200 : width > max ? max : width;
 }
-static int nav_slots(nav_slot_t slots[4]) {
+static int nav_slots(nav_slot_t slots[NAV_SLOTS]) {
     const EpdRect inner = nav_inner();
     int n = 0;
     if (app_settings_simple_ui()) {
         slots[n++] = (nav_slot_t){inner, 0};
     } else {
-        const int wide = s_nav_active >= 0 && s_nav_active <= 2 ? s_nav_wide : 0;
-        const int idle = (inner.width - wide) / (wide ? 2 : 3);
+        const int wide = nav_in_capsule(s_nav_active) ? s_nav_wide : 0;
+        const int idle = (inner.width - wide) / (wide ? NAV_CAPSULE_TABS - 1 : NAV_CAPSULE_TABS);
         int x = inner.x;
-        for (int tab = 0; tab < 3; ++tab) {
-            int width = tab == 2 ? inner.x + inner.width - x : tab == s_nav_active && wide ? wide : idle;
+        for (int i = 0; i < NAV_CAPSULE_TABS; ++i) {
+            const int tab = k_capsule_tabs[i];
+            int width = i == NAV_CAPSULE_TABS - 1 ? inner.x + inner.width - x : tab == s_nav_active && wide ? wide : idle;
             slots[n++] = (nav_slot_t){{x, inner.y, width, inner.height}, tab};
             x += width;
         }
@@ -291,7 +311,7 @@ static int nav_icon_cx(const nav_slot_t *slot, bool labelled) {
 }
 
 EpdRect ui_nav_tab_rect(int tab) {
-    nav_slot_t slots[4];
+    nav_slot_t slots[NAV_SLOTS];
     const int n = nav_slots(slots);
     for (int i = 0; i < n; ++i) {
         if (slots[i].tab != tab) continue;
@@ -303,7 +323,8 @@ EpdRect ui_nav_tab_rect(int tab) {
 }
 
 void ui_nav_draw(uint8_t *fb, int active) {
-    static const ui_icon_t tabs[4] = {UI_ICON_HOUSE, UI_ICON_LIBRARY_BIG, UI_ICON_FOLDER, UI_ICON_SETTINGS};
+    static const ui_icon_t tabs[NAV_SLOTS] = {UI_ICON_HOUSE, UI_ICON_LIBRARY_BIG, UI_ICON_FOLDER, UI_ICON_SETTINGS,
+                                             UI_ICON_LAYOUT_GRID};
     s_nav_active = active;
     s_nav_wide = nav_wide_width(active);
     ui_fill_rect_fast((EpdRect){0,UI_NAV_REFRESH_END,UI_LOCK_WIDTH,UI_LOCK_HEIGHT-UI_NAV_REFRESH_END},UI_GRAY_WHITE,fb);
@@ -311,7 +332,7 @@ void ui_nav_draw(uint8_t *fb, int active) {
     const EpdRect capsule = {NAV_MARGIN, NAV_BAR_Y, NAV_CAPSULE_W, NAV_BAR_H};
     ui_fill_round_rect(fb, capsule, NAV_BAR_H / 2, UI_GRAY_BLACK);
     ui_fill_round_rect(fb, ui_inset_rect(capsule, NAV_BORDER), NAV_BAR_H / 2 - NAV_BORDER, UI_GRAY_WHITE);
-    nav_slot_t slots[4];
+    nav_slot_t slots[NAV_SLOTS];
     const int n = nav_slots(slots);
     const int cy = NAV_BAR_Y + NAV_BAR_H / 2;
     for (int i = 0; i < n; ++i) {
@@ -528,7 +549,7 @@ int ui_nav_hit(uint16_t x, uint16_t y) {
 #if DPREADER_BOARD_METALIO47
     // 整列命中：胶囊内各段延伸到屏幕左缘，最后一段与设置圆键在间隙中点分界。
     // Full-height columns: capsule slots reach the left edge, and the last one meets the round Settings key mid-gap.
-    nav_slot_t slots[4];
+    nav_slot_t slots[NAV_SLOTS];
     const int n = nav_slots(slots);
     for (int i = 0; i < n - 1; ++i) {
         int right = slots[i].rect.x + slots[i].rect.width;
@@ -544,5 +565,8 @@ int ui_nav_hit(uint16_t x, uint16_t y) {
 }
 
 void ui_nav_request(app_ctx_t *ctx, int index) {
+#if UI_NAV_HAS_APPS
+    if (index == UI_NAV_TAB_APPS) { if (!app_settings_simple_ui()) ctx->request_app = &app_apps; return; }
+#endif
     if (index >= 0 && index < 4) ctx->request_app = app_at(app_settings_simple_ui() && index == 2 ? 5 : index);
 }

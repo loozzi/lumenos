@@ -244,6 +244,10 @@
     "main/factory/debug_panel.c": "firmware/shared/main/factory/debug_panel.c",
     "main/battery_guard.c": "firmware/shared/main/battery_guard.c",
     "main/battery_guard.h": "firmware/shared/main/battery_guard.h",
-    "main/battery_guard_logic.h": "firmware/shared/main/battery_guard_logic.h"
+    "main/battery_guard_logic.h": "firmware/shared/main/battery_guard_logic.h",
+    "main/apps/app_apps.c": "firmware/shared/main/apps/app_apps.c",
+    "main/apps/app_sudoku.c": "firmware/shared/main/apps/app_sudoku.c",
+    "main/apps/sudoku.c": "firmware/shared/main/apps/sudoku.c",
+    "main/apps/sudoku.h": "firmware/shared/main/apps/sudoku.h"
   }
 }

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "edition": "full",
+  "version": "1.6.7",
+  "project": "Kiikoread_Metalio_S31",
+  "board": "Metalio-EINK4-Plus-S31",
+  "layout": "metalio-s31-dual-5m-v1",
+  "minimum_base_version": "1.4.2",
+  "usb_only": false,
+  "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
+  "flash_page": "https://loozzi.github.io/lumenos/",
+  "previous_version": "1.6.5",
+  "notes": "LumenOS 1.6.7: Qua chương nhanh hơn nhờ đọc sẵn chương kế. Pin: thời gian còn lại và sạc đầy từ chip đo pin, sức khỏe pin, đo mA ngay trên máy (log). Ít thức hơn trong Cài đặt.",
+  "usb_parts": {
+    "bootloader.bin": {
+      "size": 22448,
+      "sha256": "203645b65b6e36e7b7ab7f68e2273e48706aa7d8975c3f39c841c4bc69d44ff5",
+      "md5": "a865d71c2d6db481384bdd719fbfc2d9"
+    },
+    "partitions.bin": {
+      "size": 3072,
+      "sha256": "5fb13c31d7bb5501fe7fbe00b34b12adfe1b304be8b3ce87f277efb613281ade",
+      "md5": "94ea2f661d23db44c71445b089ce5279"
+    },
+    "storage-empty.bin": {
+      "size": 5898240,
+      "sha256": "2f64a6333804e71e8df0f274220da7ce65e1609fa5fff66f54007f1298fed2ff",
+      "md5": "427c0020f32fce6cbbf570bbe3029534"
+    }
+  },
+  "clean_image": {
+    "sha256": "c43e69ec1eb0c5538bd8179bcbf607d1ca3f3030f7fbd3665d9314f5f1aa41e1",
+    "md5": "7fd71db8d34af49fc6d3156b35476d46"
+  },
+  "size": 5052256,
+  "sha256": "2bd5bd48086bb1200326013aa9622960a03dbee9289d6975f63235828448d5e5",
+  "md5": "3c538efbaaec9afa1436fdcaf943e1cf"
+}
