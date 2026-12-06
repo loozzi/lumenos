@@ -1,4 +1,4 @@
-## LumenOS 1.8.0 · Bản thử · 2026-12-06 (chỉ Full)
+## LumenOS 1.8.0 · Phát hành chính thức · 2026-12-06 (chỉ Full)
 
 - **Trò chơi Dò mìn:** có trong mục Ứng dụng, chơi ở ba mức: Dễ (9×10, 12 mìn), Trung bình (12×14, 28 mìn) và Khó (14×16, 44 mìn). Ô mở đầu tiên và các ô quanh nó không bao giờ có mìn. Chạm để mở ô, giữ lâu để cắm cờ. Bật nút "Cắm cờ" (hoặc bấm phím phải) để đổi vai trò hai thao tác. Chạm vào số đã mở khi đã cắm đủ cờ quanh nó thì máy tự mở các ô còn lại. Thua thì máy hiện hết mìn và gạch chéo các cờ cắm sai. Ván đang chơi được lưu như Sudoku.
 - **Kỷ lục trò chơi:** màn chọn ván của Sudoku và Dò mìn có thêm bảng Kỷ lục cho từng mức: số ván thắng trên số ván đã chơi và thời gian nhanh nhất. Lập kỷ lục mới thì máy báo "Kỷ lục mới". Khôi phục cài đặt gốc sẽ xoá kỷ lục.
