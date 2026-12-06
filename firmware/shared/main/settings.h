@@ -210,6 +210,9 @@ bool app_settings_book_text_contrast(void);
 bool app_settings_set_book_text_contrast(bool enabled);
 bool app_settings_book_drop_cap(void);
 bool app_settings_set_book_drop_cap(bool enabled);
+/// 键盘默认 Telex；true 表示用户选了 ABC。/ Keyboard defaults to Telex; true means the user chose ABC.
+bool app_settings_keyboard_abc(void);
+bool app_settings_set_keyboard_abc(bool abc);
 uint8_t app_settings_book_px(void);
 /// 无效字号恢复 48。/ Invalid sizes fall back to 48.
 void app_settings_set_book_px(uint8_t px);

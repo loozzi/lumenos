@@ -79,6 +79,7 @@ dpreader_board_sources(dpreader_selected_sources "${CMAKE_CURRENT_LIST_DIR}" "ap
         "ui/ui_lock_feedback.c"
         "ui/ui_quick_menu_input.c"
         "ui/ui_click_feedback.c"
+        "ui/ui_telex.c"
         "ui/ui_wifi_qr.c"
         "ui/datamatrix.c"
         "ui/ui_menu.c"

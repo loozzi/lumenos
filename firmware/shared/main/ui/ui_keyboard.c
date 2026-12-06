@@ -1,10 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0
- * Tiếng Việt: Bàn phím QWERTY tiếng Anh chuẩn cho máy đọc sách, hỗ trợ chữ hoa/thường, số, ký tự và lặp phím xóa.
- * English: Standard English QWERTY keyboard with uppercase/lowercase, numbers, symbols, and repeating backspace.
+ * Tiếng Việt: Bàn phím QWERTY cho máy đọc sách, gõ Telex hoặc ABC, chữ hoa/thường, số, ký tự và lặp phím xóa.
+ * English: QWERTY keyboard with Telex or ABC input, uppercase/lowercase, numbers, symbols, and repeating backspace.
  */
 #include "ui_keyboard.h"
 #include <ui_kit.h>
 #include "read_pico_search.h"
+#include "ui_telex.h"
+#include "settings.h"
 #if DPREADER_BOARD_METALIO47
 #include "metalio_hw.h"
 #endif
@@ -14,7 +16,11 @@
 
 static ui_text_edit_t *s_edit;
 static char s_notice[80];
-static bool s_ascii, s_upper;
+static bool s_ascii, s_upper, s_telex;
+// Telex 当前单词：起点与组好的文字，用来保留撤销后的原样字母。/ Live Telex word: start and composed text, keeping undone letters literal.
+static char s_word[UI_TELEX_RAW_MAX * 3 + 1], s_raw[UI_TELEX_RAW_MAX + 1];
+static size_t s_word_start;
+static bool s_word_live;
 static unsigned s_panel;
 static bool s_pressed, s_probe, s_keys_only;
 static int s_probe_x, s_probe_y;
@@ -50,6 +56,7 @@ void ui_keyboard_end(void) {
     s_feedback_area = (EpdRect){0};
     s_edit = NULL;
     s_dirty = 0;
+    s_word_live = false;
     memset(s_notice, 0, sizeof(s_notice));
 }
 
@@ -57,6 +64,8 @@ void ui_keyboard_begin(ui_text_edit_t *edit, bool ascii_only) {
     ui_keyboard_end();
     s_edit = edit;
     s_ascii = ascii_only;
+    s_telex = !ascii_only && !app_settings_keyboard_abc();
+    s_word_live = false;
     s_upper = false;
     s_panel = 0;
     refresh();
@@ -119,7 +128,9 @@ static void paint_words(uint8_t *fb, int top) {
         if (s_notice[0]) {
             ui_text_fixed_vc(fb, 28, top + 75, 22, s_notice, EPD_DRAW_ALIGN_LEFT, false);
         } else {
-            ui_text_fixed_vc(fb, 28, top + 75, 22, "Chạm để nhập, có thể đổi chữ hoa/thường", EPD_DRAW_ALIGN_LEFT, false);
+            ui_text_fixed_vc(fb, 28, top + 75, 22, s_telex && !s_ascii
+                ? "Telex: aa â · aw ă · ow ơ · uw ư · dd đ · s f r x j dấu, z xoá dấu"
+                : "Chạm để nhập, có thể đổi chữ hoa/thường", EPD_DRAW_ALIGN_LEFT, false);
         }
     }
 }
@@ -129,7 +140,7 @@ void ui_keyboard_draw(uint8_t *fb, int top) {
         ui_fill_round_rect(fb, rect(16, -12, 652, 534, top), 26, 0xe8);
         ui_draw_round_rect(fb, rect(16, -12, 652, 534, top), 26, 0x60);
     }
-    key_paint(fb, rect(24, 0, 144, 44, top), "QWERTY", 24, true, false);
+    key_paint(fb, rect(24, 0, 144, 44, top), s_telex && !s_ascii ? "TELEX" : "ABC", 24, true, false);
     if (!s_probe && !s_keys_only) {
         ui_text_fixed_vc(fb, 651, top + 22, 24, s_ascii ? "Mật khẩu" : s_upper ? "CHỮ HOA" : "chữ thường", EPD_DRAW_ALIGN_RIGHT, false);
     }
@@ -173,19 +184,67 @@ void ui_keyboard_draw(uint8_t *fb, int top) {
 }
 
 static void backspace(void) {
+    s_word_live = false;
     if (s_edit) { ui_text_edit_backspace(s_edit); refresh(); }
     s_notice[0] = 0;
 }
 
+// 把 [start, cursor) 换成 text，容量不足保持原文。/ Replace [start, cursor) with text, keeping the original on overflow.
+static bool replace_word(size_t start, const char *text) {
+    size_t len = strlen(s_edit->text), old = s_edit->cursor - start, add = strlen(text);
+    if (len - old + add + 1 > s_edit->capacity) {
+        snprintf(s_notice, sizeof(s_notice), "Đã đạt giới hạn độ dài văn bản");
+        return false;
+    }
+    memmove(s_edit->text + start + add, s_edit->text + s_edit->cursor, len - s_edit->cursor + 1);
+    memcpy(s_edit->text + start, text, add);
+    s_edit->cursor = start + add;
+    s_notice[0] = 0;
+    return true;
+}
+
+// Telex：接着当前单词组字；光标移动或删除后从文字拆回按键。/ Telex: continue the live word, or re-parse it after moves/deletes.
+static void telex_key(char key) {
+    char raw[UI_TELEX_RAW_MAX * 2 + 2], out[sizeof(s_word)];
+    size_t cursor = s_edit->cursor, start, n = 0;
+    size_t live_len = strlen(s_word);
+    if (s_word_live && cursor == s_word_start + live_len && !memcmp(s_edit->text + s_word_start, s_word, live_len)) {
+        start = s_word_start;
+        n = strlen(s_raw);
+        memcpy(raw, s_raw, n + 1);
+    } else {
+        start = ui_telex_word_start(s_edit->text, cursor);
+        n = start < cursor ? ui_telex_decompose(s_edit->text + start, cursor - start, raw, sizeof(raw)) : 0;
+        if (n) {
+            size_t len = ui_telex_compose(raw, out, sizeof(out));
+            if (!len || len != cursor - start || memcmp(out, s_edit->text + start, len)) n = 0;
+        }
+        if (!n) start = cursor;
+    }
+    if (n >= UI_TELEX_RAW_MAX) { start = cursor; n = 0; }
+    raw[n] = key; raw[n + 1] = 0;
+    if (!ui_telex_compose(raw, out, sizeof(out)) || !replace_word(start, out)) { s_word_live = false; return; }
+    s_word_start = start;
+    strcpy(s_word, out);
+    strcpy(s_raw, raw);
+    s_word_live = true;
+}
+
 static void letter_key(char letter) {
-    char text[2] = {s_upper ? (char)(letter - 32) : letter, 0};
+    char key = s_upper ? (char)(letter - 32) : letter;
+    if (s_telex && !s_ascii) { telex_key(key); return; }
+    char text[2] = {key, 0};
     insert(text);
 }
 
 static ui_keyboard_result_t tap(int x, int y, int top) {
     if (!s_edit || y < top || y >= top + 510 || x < 24 || x >= 660) return UI_KEYBOARD_NONE;
     if (ui_rect_hit(rect(24, 0, 144, 44, top), x, y)) {
-        return UI_KEYBOARD_NONE;
+        if (s_ascii) return UI_KEYBOARD_NONE;
+        if (!app_settings_set_keyboard_abc(s_telex)) return UI_KEYBOARD_NONE;
+        s_telex = !s_telex;
+        s_word_live = false;
+        return UI_KEYBOARD_CHANGED;
     }
     if (y >= top + 430 && y < top + 502) {
         if (x >= 520) {
@@ -294,12 +353,12 @@ ui_keyboard_result_t ui_keyboard_tap(int x, int y, int top, int64_t now_ms) {
     if (!s_edit) return UI_KEYBOARD_NONE;
     uint32_t text = stamp(s_edit->text), notice = stamp(s_notice);
     size_t cursor = s_edit->cursor;
-    bool upper = s_upper;
+    bool upper = s_upper, telex = s_telex;
     unsigned panel = s_panel;
     ui_keyboard_result_t result = tap(x, y, top);
     if (result != UI_KEYBOARD_CHANGED) return result == UI_KEYBOARD_NONE && s_dirty ? UI_KEYBOARD_CHANGED : result;
     if (text != stamp(s_edit->text) || cursor != s_edit->cursor) s_dirty |= DIRTY_FIELD;
-    if (upper != s_upper || panel != s_panel) s_dirty |= DIRTY_LAYOUT;
+    if (upper != s_upper || panel != s_panel || telex != s_telex) s_dirty |= DIRTY_LAYOUT;
     else {
         if (notice != stamp(s_notice)) s_dirty |= DIRTY_WORDS;
     }
