@@ -25,3 +25,5 @@ void book_notes_draw(uint8_t *fb,size_t page,EpdRect body,int px);
 void book_notes_set_book(const char *title,int (*chapter_title)(size_t chapter,char *buf,size_t cap));
 /// 整本书列表点了其他章的条目：取走目标章与偏移。/ Take the target chapter/offset after a whole-book entry in another chapter.
 bool book_notes_take_jump(uint32_t *chapter,size_t *offset);
+/// 选字菜单点了“Tìm”：取走选中文字（可能只是一个空格）。/ Take the selection after “Tìm” in the selection menu (may be a lone space).
+bool book_notes_take_find(char *query,size_t cap);

@@ -151,6 +151,7 @@
 #include "metalio_ui_wake.h"
 #include "metalio_cpu.h"
 #include "book_notes_ui.h"
+#include "book_find_ui.h"
 #include "book_dictionary.h"
 #include "metalio_task.h"
 #include "esp_attr.h"
@@ -278,7 +279,7 @@ static ui_online_fonts_t s_online_fonts;
 #define BOOK_MARGIN_MIN 0
 #define BOOK_MARGIN_MAX 48
 #define BOOK_MARGIN_CHOICES 9
-#define BOOK_TOOL_COUNT 6
+#define BOOK_TOOL_COUNT 7
 #define BOOK_FONT_PAGE 9
 #define BOOKMARK_MAX 24
 #define BOOKMARK_ROWS 6
@@ -327,6 +328,7 @@ static const char* TAG = "book";
 static book_view_t s_view;
 static int s_presented_view = -1;
 static bool s_notes_frame_pending;
+static bool s_find_fast;
 static bool s_reader_image_refresh_pending;
 static bool s_reader_turn_pending;
 // 只记录成功推屏的纯正文基准，避免跨章或退出插图时误用文字波形。
@@ -491,7 +493,7 @@ static bool reader_panel_viewport_allowed(reader_panel_t panel);
 // The body, tool strip, TOC, choice lists and viewport-capable panels may be landscape; other panels,
 // dialogs and annotation tools require portrait; footnotes retain the reader orientation.
 bool app_book_landscape_ready(void) {
-    if (!s_text || s_clear_confirm || (book_notes_active() && !book_notes_footnote_active())) return false;
+    if (!s_text || s_clear_confirm || (book_notes_active() && !book_notes_footnote_active()) || book_find_active()) return false;
     if (s_view == TOC) return true;
     return s_view == READING &&
         (s_reader_panel == READER_PANEL_NONE || s_reader_panel == READER_PANEL_TOOLS ||
@@ -2653,6 +2655,7 @@ static void draw_reader_tool_icon(uint8_t* fb, int cx, int cy, int kind, bool se
         UI_ICON_CHART_COLUMN,  // 3 Thống kê đọc sách
         UI_ICON_BOOK_OPEN,     // 4 Cài đặt đọc sách / Reading settings
         UI_ICON_TYPE,          // 5 Phông chữ
+        UI_ICON_SEARCH,        // 6 Tìm trong sách / In-book search
     };
     if (kind < 0 || kind >= (int)(sizeof(tools) / sizeof(tools[0]))) return;
     const ui_icon_t icon = (kind == 1 && selected) ? UI_ICON_BOOKMARK_CHECK : tools[kind];
@@ -3796,7 +3799,7 @@ static void draw_reader_tools(uint8_t *fb) {
 #if !DPREADER_BOARD_METALIO47
     ui_hairline(fb,top,0,UI_LOCK_WIDTH,0x98);
 #endif
-    const char* labels[]={"Mục lục","Đánh dấu","Đồng bộ","Thống kê","Cài đặt đọc","Phông chữ"};
+    const char* labels[]={"Mục lục","Đánh dấu","Đồng bộ","Thống kê","Cài đặt đọc","Phông chữ","Tìm"};
     for(int i=0;i<BOOK_TOOL_COUNT;++i) {
         EpdRect rect=tool_rect(i);
         const int cx=rect.x+rect.width/2;
@@ -4730,6 +4733,11 @@ static void render(app_ctx_t* ctx, uint8_t* fb) {
         return;
     }
     if (s_view == READING && s_text) {
+        if (book_find_active()) {
+            book_find_draw(fb);
+            unlock_draw();
+            return;
+        }
         if (s_reader_panel == READER_PANEL_FONT_RECOVERY) {
             ui_clear_page(fb);
             draw_font_recovery(fb);
@@ -5394,6 +5402,7 @@ static void free_book(void) {
 #endif
     kosync_state_commit(s_path);
     book_notes_reset();
+    book_find_reset();
     reader_font_recovery_reset();
 #if DPREADER_BOARD_METALIO47
     if(s_ticket_cover_started) {
@@ -7627,6 +7636,10 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
                 reader_chapter_jump_begin();
             } else if (i == 4) {
                 s_reader_panel = READER_PANEL_REFRESH_SETTINGS;
+            } else if (i == 6) {
+                save_progress();
+                s_reader_panel = READER_PANEL_NONE;
+                book_find_open(NULL);
             } else {
                 s_line_spacing = app_settings_book_line_spacing();
                 s_reader_slider = -1;
@@ -9104,6 +9117,8 @@ static bool reader_notes_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev,app
     if(!handled)return false;
     // 整本书笔记列表选了其他章：像书签一样载入该章并保存进度。
     // A whole-book note in another chapter: load it like a bookmark and save progress.
+    char find_query[64];
+    if(book_notes_take_find(find_query,sizeof(find_query))){save_progress();book_find_open(find_query);*out=APP_REDRAW_PAGE;return true;}
     uint32_t jump_chapter;size_t jump_offset;
     if(book_notes_take_jump(&jump_chapter,&jump_offset)&&jump_chapter<book_chapter_count()&&
        (reader_jump_back_push(ctx),load_chapter(ctx,jump_chapter,jump_offset,false))){save_progress();invalidate_prep();notes=APP_REDRAW_PAGE;}
@@ -9127,6 +9142,24 @@ static bool reader_footer_home_swipe(const app_ctx_t *ctx, const ui_gesture_even
     return up >= UI_SWIPE_MIN_PX && up > abs((int)ev->x - ev->x0);
 }
 
+// 书内查找的刷新与跳转：AREA 用 DU 快刷，选中结果像书签一样载入并记入“Quay lại”。
+// In-book search redraw and jump: AREA uses a fast DU update; a chosen result loads like a bookmark and
+// is pushed to the jump-back stack.
+static app_redraw_t reader_find_result(app_ctx_t *ctx, app_redraw_t redraw) {
+    if (redraw == APP_REDRAW_AREA) { s_mode = s_find_fast ? MODE_DU : MODE_GL16; s_input_settle = false; }
+    uint32_t chapter; size_t offset;
+    if (book_find_take_jump(&chapter, &offset) && chapter < book_chapter_count()) {
+        size_t chapter_before = s_chapter, offset_before = reader_page_offset(s_page);
+        reader_jump_back_push(ctx);
+        if (load_chapter(ctx, chapter, offset, false)) {
+            reader_jump_back_settle(chapter_before, offset_before);
+            save_progress();
+        }
+        invalidate_prep();
+        return APP_REDRAW_PAGE;
+    }
+    return redraw;
+}
 static app_redraw_t gesture_event(app_ctx_t* ctx, const ui_gesture_event_t* ev) {
     if(s_view==FINISHED)return finished_gesture(ctx,ev);
     if (reader_footer_home_swipe(ctx, ev)) {
@@ -9137,6 +9170,7 @@ static app_redraw_t gesture_event(app_ctx_t* ctx, const ui_gesture_event_t* ev) 
         return reader_return(ctx);
     }
     if(s_view==OPDS)return opds_gesture(ctx,ev);
+    if(s_view==READING&&book_find_active())return reader_find_result(ctx,book_find_gesture(ctx,ev,&s_area,&s_find_fast));
     if(s_reader_choice.open)return reader_choice_gesture(ctx,ev);
     app_redraw_t notes;
     if(reader_notes_gesture(ctx,ev,&notes))return notes;
@@ -9494,6 +9528,7 @@ bool app_book_volume_key(app_ctx_t *ctx, int direction, app_redraw_t *redraw) {
         return true;
     }
     if(book_notes_volume_key(direction,redraw))return true;
+    if(book_find_active()){*redraw=book_find_volume(direction);return true;}
     if(s_reader_choice.open){if(ui_choice_page(&s_reader_choice,direction))*redraw=APP_REDRAW_PAGE;return true;}
     int *page=NULL,pages=1;
     if(s_reader_panel==READER_PANEL_FONT_PICKER) {
@@ -9520,6 +9555,7 @@ static app_redraw_t on_key(app_ctx_t* ctx, int key) {
     if(s_view==FINISHED){if(key==UI_KEY_2){ui_nav_request(ctx,0);return APP_REDRAW_NONE;}return finished_back();}
     if(s_reader_choice.open){s_reader_choice.open=false;return APP_REDRAW_PAGE;}
     if(book_notes_active()){book_notes_cancel();return APP_REDRAW_PAGE;}
+    if(s_view==READING&&book_find_active())return reader_find_result(ctx,book_find_key(key));
     if (s_reader_panel == READER_PANEL_FONT_RECOVERY) {
         reader_font_recovery_reset();
 #if DPREADER_BOARD_METALIO47
@@ -9586,6 +9622,7 @@ static app_redraw_t on_key(app_ctx_t* ctx, int key) {
 }
 static app_redraw_t on_power_short(app_ctx_t* ctx) {
     if(book_notes_active()){book_notes_cancel();return APP_REDRAW_NONE;}
+    if(book_find_active())return APP_REDRAW_NONE;
 #if DPREADER_BOARD_METALIO47
     if(s_reader_panel==READER_PANEL_ONLINE_FONTS)return APP_REDRAW_NONE;
 #endif
@@ -9599,6 +9636,7 @@ static app_redraw_t on_power_short(app_ctx_t* ctx) {
 static app_redraw_t on_key_long(app_ctx_t* ctx, int key) {
     if(s_view==FINISHED){ui_nav_request(ctx,0);return APP_REDRAW_NONE;}
     if(book_notes_active()){book_notes_cancel();return APP_REDRAW_PAGE;}
+    if(s_view==READING&&book_find_active()){book_find_close();return APP_REDRAW_PAGE;}
     if (s_reader_panel == READER_PANEL_FONT_RECOVERY) return APP_REDRAW_NONE;
 #if DPREADER_BOARD_METALIO47
     if(s_reader_panel==READER_PANEL_ONLINE_FONTS)return on_key(ctx,key);
@@ -9925,6 +9963,10 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
         if(ctx->request_app||ctx->request_menu){book_notes_cancel();return APP_REDRAW_PAGE;}
         return book_notes_tick();
     }
+    if(book_find_active()) {
+        if(s_view!=READING||!s_text||ctx->request_app||ctx->request_menu){book_find_close();return APP_REDRAW_PAGE;}
+        return reader_find_result(ctx,book_find_tick(ctx,&s_area,&s_find_fast));
+    }
 
     app_redraw_t recovery = reader_font_recovery_tick(ctx);
     if (recovery != APP_REDRAW_NONE) return recovery;
@@ -10179,7 +10221,7 @@ static int64_t reader_next_tick_ms(app_ctx_t *ctx) {
     if(s_view!=READING || !s_text || !s_reader_display_ready || s_presented_view!=READING ||
        s_toolbar || s_clear_confirm || s_reader_panel!=READER_PANEL_NONE || s_reader_choice.open ||
        s_requested_open[0] || s_scan_pending || s_fonts_reload_pending || s_background_prepare_pending ||
-       s_reader_tap.pending || s_jump_back.until_ms || s_indent_hold.active || s_zoom_active || s_reader_clock_pending || book_notes_active() ||
+       s_reader_tap.pending || s_jump_back.until_ms || s_indent_hold.active || s_zoom_active || s_reader_clock_pending || book_notes_active() || book_find_active() ||
        s_font_choice_pending || s_font_recovery_pending || s_font_restart_pending || s_save_failed || s_unsaved>=8 ||
        s_reader_notice[0] || app_settings_kosync_auto() ||
        reader_layout_font_changed() || app_settings_book_background_path()[0] ||
@@ -10213,6 +10255,7 @@ static int64_t reader_next_tick_ms(app_ctx_t *ctx) {
 #endif
 static void before_lock(app_ctx_t* ctx) {
     if(s_finished_dir){closedir(s_finished_dir);s_finished_dir=NULL;}
+    book_find_close();
     s_reader_display_ready=false;
 #if DPREADER_BOARD_METALIO47
     s_reader_resume_pending=(s_view==READING || s_view==FINISHED) && s_text;
