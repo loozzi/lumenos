@@ -110,6 +110,7 @@
 #include "ui_gesture.h"
 #include "ui_power_dialog.h"
 #include "ui_quick_menu.h"
+#include "ui_quick_presets.h"
 #include "ui_click_feedback.h"
 #include "usb_storage.h"
 #if DPREADER_BOARD_METALIO47
@@ -378,13 +379,16 @@ static EpdRect quick_join(EpdRect a,EpdRect b) {
     int bottom=a.y+a.height>b.y+b.height?a.y+a.height:b.y+b.height;
     return (EpdRect){x,y,right-x,bottom-y};
 }
+static const char *s_quick_preset_name;
 static void quick_notice_begin(int kind,esp_err_t error) {
     s_quick_notice_kind=kind;s_quick_notice_error=error;s_quick_notice_text[0]=0;
 }
 static EpdRect quick_notice_poll(uint8_t *fb) {
     if(!s_quick_notice_kind)return (EpdRect){0};
     const char *text;
-    if(s_quick_notice_kind==3)text="Chế độ tối: không lưu được cài đặt";
+    char preset_text[48];
+    if(s_quick_notice_kind==6){snprintf(preset_text,sizeof(preset_text),"Đèn: %s",s_quick_preset_name?s_quick_preset_name:"");text=preset_text;}
+    else if(s_quick_notice_kind==3)text="Chế độ tối: không lưu được cài đặt";
     else if(s_quick_notice_kind==4)text="Xoay màn hình: không lưu được cài đặt";
     else if(s_quick_notice_kind==5)text="Chỉ xoay được khi đang đọc sách";
     else if(s_quick_notice_error!=ESP_OK) {
@@ -1680,6 +1684,15 @@ void app_loop_run(const app_loop_config_t* config) {
                     s_quick_slider_dirty|=warm?2u:1u;
                 } else if(action==UI_QUICK_LIGHT_COMMIT) {
                     metalio_frontlight_commit();
+                } else if(action==UI_QUICK_LIGHT_PRESET) {
+                    const ui_quick_preset_t *preset=ui_quick_preset_next(
+                        metalio_frontlight_enabled()?metalio_frontlight_position(false):0,metalio_frontlight_position(true));
+                    metalio_frontlight_adjust_position(true,preset->warmth);
+                    metalio_frontlight_adjust_position(false,preset->brightness);
+                    metalio_frontlight_commit();
+                    s_quick_slider_dirty|=3u;
+                    s_quick_preset_name=preset->name;
+                    quick_notice_begin(6,ESP_OK);
                 }
 #else
                 else if (action == UI_QUICK_LOCK) quick_lock_requested = true;

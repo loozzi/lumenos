@@ -87,6 +87,7 @@
     "main/ui/ui_text_edit.c": "firmware/shared/main/ui/ui_text_edit.c",
     "main/ui/ui_click_feedback.h": "firmware/shared/main/ui/ui_click_feedback.h",
     "main/ui/ui_telex.h": "firmware/shared/main/ui/ui_telex.h",
+    "main/ui/ui_quick_presets.h": "firmware/shared/main/ui/ui_quick_presets.h",
     "main/ui/ui_power_dialog.c": "firmware/shared/main/ui/ui_power_dialog.c",
     "main/ui/ui_reader_background.h": "firmware/shared/main/ui/ui_reader_background.h",
     "main/ui/ui_follow_scroll.h": "firmware/shared/main/ui/ui_follow_scroll.h",

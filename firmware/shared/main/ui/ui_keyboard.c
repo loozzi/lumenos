@@ -129,7 +129,7 @@ static void paint_words(uint8_t *fb, int top) {
             ui_text_fixed_vc(fb, 28, top + 75, 22, s_notice, EPD_DRAW_ALIGN_LEFT, false);
         } else {
             ui_text_fixed_vc(fb, 28, top + 75, 22, s_telex && !s_ascii
-                ? "Telex: aa â · aw ă · ow ơ · uw ư · dd đ · s f r x j dấu, z xoá dấu"
+                ? "Telex: aa=â aw=ă ow=ơ dd=đ · dấu s f r x j z"
                 : "Chạm để nhập, có thể đổi chữ hoa/thường", EPD_DRAW_ALIGN_LEFT, false);
         }
     }

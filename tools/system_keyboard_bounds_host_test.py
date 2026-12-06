@@ -7,6 +7,8 @@ root=Path(__file__).resolve().parents[1]
 unit=(root/'tools/keyboard_refresh_host_test.c').read_text().split('int main(void)')[0]
 unit=unit.replace('#include "../main/ui/ui_keyboard.c"','#include "'+str(root/'main/ui/ui_keyboard.c')+'"').replace('#define HEIGHT 1102','#define HEIGHT 1216').replace('560','UI_SYSTEM_KEYBOARD_TOP')
 unit+=r'''
+bool app_settings_keyboard_abc(void){return false;}
+bool app_settings_set_keyboard_abc(bool abc){(void)abc;return true;}
 int main(void){
  assert(UI_SYSTEM_KEYBOARD_TOP==560);
  fb=malloc(BYTES);reference=malloc(BYTES);previous=malloc(BYTES);assert(fb&&reference&&previous);
@@ -23,5 +25,5 @@ int main(void){
 '''
 with tempfile.TemporaryDirectory() as directory:
  p=Path(directory);(p/'test.c').write_text(unit)
- subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-fsanitize=address,undefined','-I'+str(root/'tools/ui_gesture_stubs'),'-I'+str(root/'tools/html_text_stubs'),'-I'+str(root/'main/ui'),'-I'+str(root/'main/font'),'-I'+str(root/'components/read_pico_search/include'),str(p/'test.c'),str(root/'main/ui/ui_ime.c'),str(root/'main/ui/ui_text_edit.c'),str(root/'main/ui/ui_text_input.c'),str(root/'components/read_pico_search/read_pico_search.c'),'-o',str(p/'test')],check=True)
+ subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-fsanitize=address,undefined','-I'+str(root/'tools/ui_gesture_stubs'),'-I'+str(root/'tools/html_text_stubs'),'-I'+str(root/'tools/keyboard_settings_stubs'),'-I'+str(root/'main/ui'),'-I'+str(root/'main/font'),'-I'+str(root/'components/read_pico_search/include'),str(p/'test.c'),str(root/'main/ui/ui_ime.c'),str(root/'main/ui/ui_text_edit.c'),str(root/'main/ui/ui_telex.c'),str(root/'main/ui/ui_text_input.c'),str(root/'components/read_pico_search/read_pico_search.c'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)

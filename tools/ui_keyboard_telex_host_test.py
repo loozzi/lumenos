@@ -28,6 +28,7 @@ bool ui_rect_hit(EpdRect r,uint16_t x,uint16_t y);
 void ui_clear_rect_fast(uint8_t *fb,EpdRect r);
 """,
     "read_pico_search.h": "#pragma once\n",
+    "metalio_hw.h": "#pragma once\nint metalio_haptic_click(void);\n",
     "settings.h": "#pragma once\n#include <stdbool.h>\nbool app_settings_keyboard_abc(void);\nbool app_settings_set_keyboard_abc(bool abc);\n",
 }
 
@@ -47,6 +48,7 @@ EpdRect ui_rect_union(EpdRect a,EpdRect b){(void)b;return a;}
 bool ui_rect_hit(EpdRect r,uint16_t x,uint16_t y){return x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height;}
 void ui_clear_rect_fast(uint8_t *fb,EpdRect r){(void)fb;(void)r;}
 void ui_text_input_draw(uint8_t *fb,const ui_text_edit_t *e,EpdRect f,int px,bool m,const char *s){(void)fb;(void)e;(void)f;(void)px;(void)m;(void)s;}
+int metalio_haptic_click(void){return 0;}
 static bool s_abc; static int s_saves;
 bool app_settings_keyboard_abc(void){return s_abc;}
 bool app_settings_set_keyboard_abc(bool abc){s_abc=abc;s_saves++;return true;}

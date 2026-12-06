@@ -142,6 +142,8 @@ static bool bookmark_load(reader_bookmarks_t *m){m->count=marks_count;return tru
 static int bookmark_pages(int count){return (count+5)/6;}
 static int ttf_font_family_count(void){return family_count;}
 static bool ui_choice_page(void *p,int direction){(void)p;notes_direction=direction;return true;}
+static bool book_find_active(void){return false;}
+static app_redraw_t book_find_volume(int direction){(void)direction;return APP_REDRAW_NONE;}
 static bool book_notes_volume_key(int direction,app_redraw_t *r){notes_direction=direction;if(notes_open)*r=APP_REDRAW_PAGE;return notes_open;}
 static int leaves(void){return 3;}
 static app_redraw_t finished_back(void){s_view=READING;return APP_REDRAW_PAGE;}

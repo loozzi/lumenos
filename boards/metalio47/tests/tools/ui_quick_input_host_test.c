@@ -2,6 +2,8 @@
  * 中文：真实边缘手势的阈值、取消和释放归属检查。/ English: Real edge-gesture thresholds, cancellation and release ownership.
  */
 #include "ui_quick_menu.h"
+#include "ui_quick_presets.h"
+#include <string.h>
 #include <assert.h>
 #include <stdio.h>
 int ui_key_hit_test(uint16_t x,uint16_t y){(void)x;return y>1216?0:-1;}
@@ -62,6 +64,17 @@ int main(void){
   feed(UI_QUICK_CENTER_X(i),UI_QUICK_CENTER_Y(i),1,true,false,true,true);
   assert(feed(UI_QUICK_CENTER_X(i),UI_QUICK_CENTER_Y(i),0,false,true,true,true)==actions[i]);
  }
+ /* 滑杆图标：点按切换预设，不捕获滑杆。/ Slider icons: a tap cycles presets without capturing a slider. */
+ open();assert(feed(68,432,1,true,false,true,true)==UI_QUICK_NONE);
+ assert(feed(68,432,0,false,true,true,true)==UI_QUICK_LIGHT_PRESET&&menu.open);
+ assert(feed(60,496,1,true,false,true,true)==UI_QUICK_NONE);
+ assert(feed(60,496,0,false,true,true,true)==UI_QUICK_LIGHT_PRESET);
+ assert(feed(68,432,1,true,false,true,true)==UI_QUICK_NONE);
+ assert(feed(140,432,0,false,true,true,true)==UI_QUICK_NONE);
+ assert(!strcmp(ui_quick_preset_next(0,0)->name,"Ấm dịu"));
+ assert(!strcmp(ui_quick_preset_next(50,198)->name,"Ban ngày"));
+ assert(!strcmp(ui_quick_preset_next(120,60)->name,"Sáng nhất"));
+ assert(!strcmp(ui_quick_preset_next(240,120)->name,"Ấm dịu"));
  assert(feed(40,400,1,true,false,true,true)==UI_QUICK_NONE);
  assert(feed(40,400,0,false,true,true,true)==UI_QUICK_NONE);
  puts("PASS: frontlight tap, slider clamp/drag ownership/save-release/multitouch/error cancellation;");
