@@ -1,4 +1,4 @@
-## LumenOS 1.7.0 · Bản thử cục bộ · 2026-12-06 (chỉ Full, chưa phát hành)
+## LumenOS 1.7.0 · Phát hành chính thức · 2026-12-06 (chỉ Full)
 
 - **Gõ tiếng Việt kiểu Telex:** bàn phím có phím TELEX/ABC ở góc trên trái, máy nhớ lựa chọn. Gõ aa/ee/oo → â/ê/ô, aw/ow/uw → ă/ơ/ư, dd → đ, dấu bằng s f r x j (z xoá dấu). Gõ lặp phím để lấy lại chữ gốc ("tess" → "tes"). Dấu đặt kiểu mới (hoà, khoẻ, thuý). Xoá lùi rồi gõ tiếp vẫn ghép dấu đúng vào từ trước con trỏ. Ô mật khẩu, địa chỉ máy chủ và tên đăng nhập luôn gõ ABC.
 - **Tìm trong sách:** nút "Tìm" trên thanh công cụ khi đọc, hoặc chọn chữ rồi bấm "Tìm". Mặc định bỏ qua dấu và hoa/thường ("nguoi" tìm ra "Người", "người"); bật "Đúng dấu" để tìm chính xác. Máy quét từng chương, hiện tiến độ và có nút Dừng; tối đa 200 kết quả, mỗi kết quả có tên chương và đoạn trích gạch dưới chữ tìm được. Bấm một kết quả để nhảy tới, nút quay lại đưa về chỗ đang đọc. Nhớ 8 từ tìm gần nhất. Trang tìm luôn dọc.
