@@ -5,6 +5,7 @@
  * Triển khai OPDSBrowser (Calibre-Web Atom XML parser & Book Downloader) cho dpReader.
  */
 #include "opds_client.h"
+#include "../font/vn_diacritics.h"
 #include "opds_url_policy.h"
 #include "settings.h"
 #include "read_pico_sd.h"
@@ -563,6 +564,8 @@ static void sanitize_filename(const char *title, const char *ext, char *out, siz
     }
     while (j > 0 && (out[j - 1] == ' ' || out[j - 1] == '.')) --j;
     out[j] = 0;
+    // 新下载的书用 NFC 文件名。/ New downloads get NFC filenames.
+    vn_normalize_utf8_inplace(out, j);
     if (!out[0]) strlcpy(out, "Sach-OPDS", out_cap);
     const char *use_ext = (ext && ext[0]) ? ext : "epub";
     size_t n = strlen(out), elen = strlen(use_ext);
