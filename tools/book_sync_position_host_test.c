@@ -7,7 +7,24 @@
 #include <string.h>
 int ttf_font_open_mem(unsigned char *p,size_t n,const char*l){(void)n;(void)l;free(p);assert(!"sync conversion must never load embedded fonts");return -1;}
 void ttf_font_close_embedded(void){assert(!"sync conversion must never close the live reader's fonts");}
-int main(int argc,char **argv){assert(argc==2);book_epub_t*b=NULL;assert(book_epub_open(argv[1],&b)==ESP_OK);assert(book_epub_chapter_count(b)==2);
+#include "book_source_internal.h"
+// TXT 由各自测试覆盖；这里只需链接。/ TXT is covered elsewhere; link only here.
+esp_err_t book_txt_open(book_txt_t *book,const char *path){(void)book;(void)path;return ESP_ERR_NOT_FOUND;}
+static void txt_positions(void){
+    const uint32_t offsets[]={0,100,1000};uint16_t c;uint32_t o;
+    assert(book_sync_txt_position(offsets,3,2000,3,0.0,&c,&o)&&c==0&&o==0);
+    assert(book_sync_txt_position(offsets,3,2000,3,0.04,&c,&o)&&c==0&&o==77);
+    assert(book_sync_txt_position(offsets,3,2000,3,0.05,&c,&o)&&c==1&&o==0);
+    assert(book_sync_txt_position(offsets,3,2000,3,0.25,&c,&o)&&c==1&&o==400);
+    assert(book_sync_txt_position(offsets,3,2000,3,0.75,&c,&o)&&c==2&&o==500);
+    assert(book_sync_txt_position(offsets,3,2000,3,1.0,&c,&o)&&c==2&&o==999);
+    assert(!book_sync_txt_position(offsets,0,2000,0,0.5,&c,&o));
+    assert(!book_sync_txt_position(offsets,3,2000,0,1.5,&c,&o));
+    assert(!book_sync_txt_position(offsets,3,2000,0,-0.1,&c,&o));
+    uint16_t c2;uint32_t o2;bool exact=true;
+    assert(book_sync_import("/missing.txt","",0.5,&c2,&o2,&exact)==ESP_ERR_NOT_FOUND&&!exact);
+}
+int main(int argc,char **argv){txt_positions();assert(argc==2);book_epub_t*b=NULL;assert(book_epub_open(argv[1],&b)==ESP_OK);assert(book_epub_chapter_count(b)==2);
  for(unsigned ch=0;ch<2;ch++){
   html_text_t text={0};assert(book_epub_load(b,ch,&text)==ESP_OK);unsigned tests=0;
   for(size_t at=0;at<text.len;at++){

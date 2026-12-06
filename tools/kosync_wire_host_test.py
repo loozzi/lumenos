@@ -13,6 +13,8 @@ prefix=r'''
 #include "book_sync_position.h"
 #include "book_epub.h"
 #include "kosync_state.h"
+#include "book_source_internal.h"
+esp_err_t book_txt_open(book_txt_t *book,const char *path){(void)book;(void)path;return ESP_ERR_NOT_FOUND;}
 #include "cJSON.h"
 #include "esp_heap_caps.h"
 #include <stdio.h>
