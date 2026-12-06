@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "edition": "full",
+  "version": "1.6.8",
+  "project": "Kiikoread_Metalio_S31",
+  "board": "Metalio-EINK4-Plus-S31",
+  "layout": "metalio-s31-dual-5m-v1",
+  "minimum_base_version": "1.4.2",
+  "usb_only": false,
+  "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
+  "flash_page": "https://loozzi.github.io/lumenos/",
+  "previous_version": "1.6.7",
+  "notes": "LumenOS 1.6.8: Thêm mục Ứng dụng trên thanh điều hướng với Flashcard và trò chơi Sudoku ba mức Dễ/Trung bình/Khó, có ghi chú, hoàn tác và lưu ván đang chơi.",
+  "usb_parts": {
+    "bootloader.bin": {
+      "size": 22448,
+      "sha256": "203645b65b6e36e7b7ab7f68e2273e48706aa7d8975c3f39c841c4bc69d44ff5",
+      "md5": "a865d71c2d6db481384bdd719fbfc2d9"
+    },
+    "partitions.bin": {
+      "size": 3072,
+      "sha256": "5fb13c31d7bb5501fe7fbe00b34b12adfe1b304be8b3ce87f277efb613281ade",
+      "md5": "94ea2f661d23db44c71445b089ce5279"
+    },
+    "storage-empty.bin": {
+      "size": 5898240,
+      "sha256": "efd27bca19e0156c50b5ffcbd0e2c26325a4a6876100276a0daddd5d9868d89b",
+      "md5": "856195a531c5d4b594e5ca94f79b7df3"
+    }
+  },
+  "clean_image": {
+    "sha256": "319dae7f1c3b2983ac2516eae39e7deae6a5d9ec30497c4f8faea24367c3fd4a",
+    "md5": "4641a385298bae57637567aac3c0c04a"
+  },
+  "size": 5064704,
+  "sha256": "40eb258273916571ab3ad7512cb31ca402f255231645ff2113eb8acc68e0c54c",
+  "md5": "41678936497f24f5e4cee8f66340dc06"
+}
