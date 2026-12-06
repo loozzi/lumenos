@@ -1,3 +1,10 @@
+## LumenOS 1.8.0 · Bản thử · 2026-12-06 (chỉ Full)
+
+- **Trò chơi Dò mìn:** có trong mục Ứng dụng, chơi ở ba mức: Dễ (9×10, 12 mìn), Trung bình (12×14, 28 mìn) và Khó (14×16, 44 mìn). Ô mở đầu tiên và các ô quanh nó không bao giờ có mìn. Chạm để mở ô, giữ lâu để cắm cờ. Bật nút "Cắm cờ" (hoặc bấm phím phải) để đổi vai trò hai thao tác. Chạm vào số đã mở khi đã cắm đủ cờ quanh nó thì máy tự mở các ô còn lại. Thua thì máy hiện hết mìn và gạch chéo các cờ cắm sai. Ván đang chơi được lưu như Sudoku.
+- **Kỷ lục trò chơi:** màn chọn ván của Sudoku và Dò mìn có thêm bảng Kỷ lục cho từng mức: số ván thắng trên số ván đã chơi và thời gian nhanh nhất. Lập kỷ lục mới thì máy báo "Kỷ lục mới". Khôi phục cài đặt gốc sẽ xoá kỷ lục.
+- Mục Ứng dụng tự chia trang khi có nhiều hơn 9 ứng dụng (vuốt hoặc bấm mũi tên để sang trang).
+- Kiểm thử: test mới cho phần chơi của Dò mìn và phần dùng chung giữa các trò chơi. Chưa thử trên thiết bị.
+
 ## LumenOS 1.7.0 · Phát hành chính thức · 2026-12-06 (chỉ Full)
 
 - **Gõ tiếng Việt kiểu Telex:** bàn phím có phím TELEX/ABC ở góc trên trái, máy nhớ lựa chọn. Gõ aa/ee/oo → â/ê/ô, aw/ow/uw → ă/ơ/ư, dd → đ, dấu bằng s f r x j (z xoá dấu). Gõ lặp phím để lấy lại chữ gốc ("tess" → "tes"). Dấu đặt kiểu mới (hoà, khoẻ, thuý). Xoá lùi rồi gõ tiếp vẫn ghép dấu đúng vào từ trước con trỏ. Ô mật khẩu, địa chỉ máy chủ và tên đăng nhập luôn gõ ABC.

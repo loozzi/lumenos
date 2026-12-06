@@ -1,0 +1,1 @@
+../../firmware/shared/main/apps/minesweeper.c
