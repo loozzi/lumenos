@@ -30,6 +30,7 @@ static int64_t s_stats_activity_ms;
 static unsigned s_unsaved;
 static uint32_t s_stats_pending_ms;
 static bool book_notes_active(void){return notes;}
+static bool book_find_active(void){return false;}
 static bool app_settings_kosync_auto(void){return auto_sync;}
 static bool reader_layout_font_changed(void){return strcmp(s_font_path,"font")!=0;}
 static const char *app_settings_book_background_path(void){return background?"bg":"";}

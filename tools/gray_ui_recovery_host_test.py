@@ -6,22 +6,26 @@ import subprocess,tempfile
 from home_cover_cache_host_test import function
 r=Path(__file__).resolve().parents[1]
 fixture=r/'tools/display_host_test.c';u=fixture.read_text().split('int main(void)')[0]
-u=u.replace('app_main_refresh_mode_t app_settings_main_refresh_mode(void) {return APP_MAIN_REFRESH_NORMAL;}',
+old_mode='app_main_refresh_mode_t app_settings_main_refresh_mode(void) {return test_fast?APP_MAIN_REFRESH_FAST:APP_MAIN_REFRESH_NORMAL;}'
+old_fast='bool app_settings_main_fast_refresh(void) {return test_fast;}'
+assert old_mode in u and old_fast in u
+u=u.replace(old_mode,
 '''static app_main_refresh_mode_t selected_mode;
 app_main_refresh_mode_t app_settings_main_refresh_mode(void) {return selected_mode;}''')
-u=u.replace('bool app_settings_main_fast_refresh(void) {return false;}',
+u=u.replace(old_fast,
             'bool app_settings_main_fast_refresh(void) {return selected_mode==APP_MAIN_REFRESH_FAST;}')
 for name in ['e0470_update_regions','e0470_page_turn_with_waveform_compact']:
  u=u.replace(function(name,fixture),'')
 u+=r'''
+void continuous_du_reset(void){}
 static int region_calls;static EpdRect region_body;
 enum EpdDrawError e0470_update_regions(EpdiyHighlevelState*h,EpdRect area,EpdRect strong,const EpdWaveform*soft,const EpdWaveform*art,enum EpdDrawMode m){
- assert(ota_display_depth&&area.height==1120&&strong.y==192&&strong.height==800);
+ assert(ota_display_depth&&area.height==1088&&strong.y==192&&strong.height==800);
  assert(soft==&soft_gray&&art==&E0470_WAVEFORM&&m==MODE_GL16);
  ++region_calls;region_body=strong;return draw(h,m,25,false);
 }
 enum EpdDrawError e0470_page_turn_with_waveform_compact(EpdiyHighlevelState*h,EpdRect area,e0470_turn_dir_t d,const EpdWaveform*w,unsigned b){
- assert(ota_display_depth&&area.width==684&&area.height==1120&&d==E0470_TURN_RTL&&b==8);
+ assert(ota_display_depth&&area.width==684&&area.height==1088&&d==E0470_TURN_RTL&&b==8);
  assert(w==&soft_gray);++water_calls;return draw(h,MODE_GL16,25,false);
 }
 static void fill(EpdiyHighlevelState*h,uint8_t body,uint8_t nav){
@@ -39,7 +43,8 @@ int main(void){
    assert(update_display_reader_panel(&h,panel)==EPD_DRAW_SUCCESS&&full_draws==before+1);
    assert(front[0]==value*17&&front[544]==0xee&&last_mode==MODE_GL16&&waveform_at_draw==&E0470_WAVEFORM);
    assert(last_area.y==468&&last_area.height==748&&turn_tick_us==21000&&!ota_display_depth);
-   assert(display_system_binary_set(false)==(again==1));
+   // Chỉ chế độ Nhanh mới bật chữ nhị phân. / Binary text only engages in Fast mode.
+   assert(display_system_binary_set(false)==(again==1&&app_settings_main_fast_refresh()));
   }
  }
  // Covers/acrylic in ordinary and water retain exactly the same raw16-gray targets as manual full output.
@@ -68,6 +73,7 @@ int main(void){
 '''
 with tempfile.TemporaryDirectory(prefix='s31-gray-repair-') as folder:
  t=Path(folder);c=t/'ui.c';c.write_text(u)
+ (r/'build/book-tests').mkdir(parents=True,exist_ok=True)
  subprocess.run(['python3','tools/metalio_clear_test_fragment.py'],cwd=r,check=True)
  subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-unused-variable','-g','-fsanitize=address,undefined','-ffunction-sections','-fdata-sections',('-Wl,-dead_strip' if __import__('sys').platform=='darwin' else '-Wl,--gc-sections'),'-DDPREADER_BOARD_METALIO47=1','-Ibuild/book-tests','-Itools/display_host_stubs','-Icomponents/continuous_du/include','-Icomponents/e0470_page_turn/include','-Imain','-Imain/app',str(c),'main/display.c','-o',str(t/'ui')],cwd=r,check=True)
  subprocess.run([str(t/'ui')],cwd=r,check=True)

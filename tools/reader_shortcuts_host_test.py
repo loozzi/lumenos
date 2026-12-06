@@ -85,7 +85,7 @@ int main(void){
  }
 
  for(int target=0;target<=15;++target){
-  int count=controls_choice_count(target);assert(count>=2&&count<=13);
+  int count=controls_choice_count(target);assert(count>=2&&count<=APP_READER_KEY_COUNT);
   bool has_lock=(target==7||target==8);
   for(int i=0;i<count;++i){
    EpdRect r=controls_choice_rect(i);assert(r.y>=268&&r.y+r.height<944&&r.width>=290&&r.height>=80);

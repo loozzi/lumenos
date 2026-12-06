@@ -30,8 +30,10 @@ static int epd_get_rotation(void){return display_rotation;}
 static int epd_rotated_display_width(void){return display_rotation&1?48:64;}
 static int epd_rotated_display_height(void){return display_rotation&1?64:48;}
 #define _swap_int(a,b) do {int t=(a);(a)=(b);(b)=t;} while(0)
+typedef struct {int width,height;} EpdDisplay_t;
+static const EpdDisplay_t display_storage={64,48},*display=&display_storage;
 '''
-code=prefix+'\n'.join(function(original,n) for n in ('_rotate','epd_draw_pixel','epd_draw_hline','epd_fill_rect'))
+code=prefix+'\n'.join(function(original,n) for n in ('draw_axis_line','_rotate','epd_draw_pixel','epd_draw_hline','epd_fill_rect'))
 code+='\n'+'\n'.join(function(ui,n) for n in ('ui_rotate_rect_to_fb','ui_fill_rect_fast','ui_blit_mono_bitmap'))
 code+='''
 static uint32_t seed=192;static unsigned rng(void){seed=seed*1664525u+1013904223u;return seed;}

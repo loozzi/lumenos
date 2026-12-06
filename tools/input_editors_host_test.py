@@ -62,8 +62,17 @@ common += r"""
 static ui_text_edit_t *test_bound;
 static void ui_keyboard_begin(ui_text_edit_t *edit,bool ascii){assert(!ascii);test_bound=edit;}
 """
+def prelude(path):
+    if not path.endswith('app_device_settings.c'):
+        return ''
+    text = (root / path).read_text()
+    mode = re.search(r'typedef enum \{\s*EDITOR_DEVICE_NAME,[\s\S]*?\} settings_editor_mode_t;', text)
+    assert mode, 'settings_editor_mode_t'
+    getters = ''.join('static const char *app_settings_%s(void){return "";}\n' % g
+                      for g in ('kosync_url', 'kosync_user', 'opds_url', 'opds_user', 'opds_pass'))
+    return mode[0] + '\nstatic settings_editor_mode_t s_editor_mode;\n' + getters + function(path, 'settings_editor_open') + '\n'
 for path, name, buffer, lifecycle in scenes:
-    unit=common+'\n'+function(path,name)+'\nint main(void){'+lifecycle+f'''
+    unit=common+'\n'+prelude(path)+function(path,name)+'\nint main(void){'+lifecycle+f'''
         assert(test_bound==&s_editor_input&&s_editor_input.text=={buffer});
         assert(s_editor_input.cursor==strlen({buffer})&&s_editor_input.capacity==sizeof({buffer}));
         ui_text_edit_place(&s_editor_input,3);assert(ui_text_edit_insert(test_bound,"ABC"));

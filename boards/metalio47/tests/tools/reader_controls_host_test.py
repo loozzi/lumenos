@@ -21,6 +21,8 @@ typedef enum {APP_REDRAW_NONE,APP_REDRAW_PAGE} app_redraw_t;
 enum {READING,SHELF,READER_PANEL_NONE,READER_PANEL_TOOLS,READER_PANEL_FONT_SETTINGS,READER_PANEL_LAYOUT_SETTINGS,READER_PANEL_BACKGROUND_PREVIEW};
 #define UI_LOCK_WIDTH 684
 #define UI_LOCK_HEIGHT 1216
+#define READER_TOOLS_HEIGHT 120
+#define READER_TOOLS_TOP (UI_LOCK_HEIGHT - READER_TOOLS_HEIGHT)
 static int s_view=READING,s_reader_panel=READER_PANEL_NONE,s_reader_slider=3,s_pressed_control=2;
 static char *s_text="text";
 static bool s_clear_confirm,s_scan_pending;

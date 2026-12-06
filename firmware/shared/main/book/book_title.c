@@ -12,6 +12,7 @@
 #include <string.h>
 #include <strings.h>
 #include "nvs.h"
+#include "../font/vn_diacritics.h"
 
 #define TITLE_PATH_MAX 288
 #define TITLE_MAX 120
@@ -36,12 +37,15 @@ bool book_title_from_path(const char *path, char *out, size_t cap) {
     }
     memcpy(out, base, len);
     out[len] = 0;
+    // 书名统一为 NFC，排序与比较不受 NFD 文件名影响；文件本身不改名。
+    // Titles are NFC so sorting/comparison ignore NFD filenames; the file itself is not renamed.
+    len = vn_normalize_utf8_inplace(out, len);
     return len > 0;
 }
 
 void book_title_clean_import(char *title) {
     if (!title) return;
-    size_t n = strlen(title);
+    size_t n = vn_normalize_utf8_inplace(title, strlen(title));
     while (n && (title[n - 1] == ' ' || title[n - 1] == '\t')) title[--n] = 0;
     // 个别 EPUB 转换器把元数据属性片段拼进书名，当前样本的尾巴是“=This”。
     // Some EPUB converters append an attribute fragment; the observed trailing fragment is “=This”.

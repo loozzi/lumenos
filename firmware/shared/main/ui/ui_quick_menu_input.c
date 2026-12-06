@@ -43,6 +43,11 @@ static int hit_test(int x, int y) {
 #if DPREADER_BOARD_METALIO47
     // 方键命中区含下方文字；滑杆命中区上下各放宽，便于手指拖动。
     // Tile hits include the label below; slider hits are padded vertically for finger drags.
+    // 滑杆左侧图标：切换灯光预设。/ Icons left of the sliders cycle light presets.
+    for (int i=0;i<2;i++) {
+        const int x0=ui_quick_slider_x0(i!=0),cy=ui_quick_slider_y(i!=0),ix=ui_quick_slider_icon_x(i!=0);
+        if(x>=ix-22 && x<x0-24 && y>=cy-30 && y<=cy+30) return UI_QUICK_BUTTON_COUNT+2;
+    }
     for (int i=0;i<2;i++) {
         const int x0=ui_quick_slider_x0(i!=0),cy=ui_quick_slider_y(i!=0);
         if(x>=x0-24 && x<=x0+UI_QUICK_SLIDER_LENGTH+24 && y>=cy-30 && y<=cy+30)
@@ -112,7 +117,7 @@ bool ui_quick_menu_feed(ui_quick_menu_t *menu, const app_ctx_t *ctx, bool allowe
         menu->started_ms = ctx->now_ms;
         menu->hit = hit_test(x, y);
 #if DPREADER_BOARD_METALIO47
-        if(menu->open && menu->hit>=UI_QUICK_BUTTON_COUNT) {
+        if(menu->open && menu->hit>=UI_QUICK_BUTTON_COUNT && menu->hit<UI_QUICK_BUTTON_COUNT+2) {
             menu->slider_position=slider_position(x,menu->hit!=UI_QUICK_BUTTON_COUNT);
             menu->slider_value=((menu->hit==UI_QUICK_BUTTON_COUNT?ui_quick_brightness_value(menu->slider_position):(unsigned)menu->slider_position)*100+UI_QUICK_SLIDER_RANGE/2)/UI_QUICK_SLIDER_RANGE;
             *action=menu->hit==UI_QUICK_BUTTON_COUNT?UI_QUICK_BRIGHTNESS:UI_QUICK_WARMTH;
@@ -125,7 +130,7 @@ bool ui_quick_menu_feed(ui_quick_menu_t *menu, const app_ctx_t *ctx, bool allowe
 #if DPREADER_BOARD_METALIO47
     // 滑块一旦捕获，整段拖动归它所有，越界或上滑不能切页。
     // Captured sliders own the complete drag, including movement outside the track.
-    if(menu->open && menu->hit>=UI_QUICK_BUTTON_COUNT) {
+    if(menu->open && menu->hit>=UI_QUICK_BUTTON_COUNT && menu->hit<UI_QUICK_BUTTON_COUNT+2) {
         if(ctx->released) {
             menu->tracking=false;
             *action=UI_QUICK_LIGHT_COMMIT;
@@ -158,7 +163,11 @@ bool ui_quick_menu_feed(ui_quick_menu_t *menu, const app_ctx_t *ctx, bool allowe
     } else if (ctx->released) {
         menu->tracking = false;
         if (menu->open && !menu->moved) {
-            if (menu->hit >= 0 && hit_test(x, y) == menu->hit) {
+#if DPREADER_BOARD_METALIO47
+            if (menu->hit == UI_QUICK_BUTTON_COUNT + 2 && hit_test(x, y) == menu->hit) *action = UI_QUICK_LIGHT_PRESET;
+            else
+#endif
+            if (menu->hit >= 0 && menu->hit < UI_QUICK_BUTTON_COUNT && hit_test(x, y) == menu->hit) {
                 static const ui_quick_action_t actions[] = {
 #if DPREADER_BOARD_METALIO47
                     UI_QUICK_WIFI, UI_QUICK_BLUETOOTH, UI_QUICK_KOSYNC, UI_QUICK_FULL,

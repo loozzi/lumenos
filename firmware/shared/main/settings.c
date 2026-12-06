@@ -155,6 +155,7 @@ static esp_err_t backup_nvs_set_str(nvs_handle_t h, const char *key, const char 
 #define NVS_KEY_BOOK_AA "bk_aa"
 #define NVS_KEY_BOOK_TEXT_CONTRAST "bk_txt_contrast"
 #define NVS_KEY_BOOK_DROP_CAP "bk_dropcap"
+#define NVS_KEY_KEYBOARD_ABC "kb_abc"
 #define NVS_KEY_BOOK_BACKGROUND "bk_bg"
 #define NVS_KEY_READER_FULL "rd_gc16"
 #define NVS_KEY_READER_TURN "rd_turn"
@@ -290,6 +291,7 @@ static int8_t s_book_weight_fine;
 static bool s_book_antialias = true;
 static bool s_book_text_contrast;
 static bool s_book_drop_cap;
+static bool s_keyboard_abc;
 static char s_book_background[288];
 static uint8_t s_reader_full_pages = 3;
 static uint8_t s_reader_turn_effect;
@@ -710,6 +712,8 @@ void app_settings_init(void) {
         text_contrast == 1;
     uint8_t drop_cap = 0;
     s_book_drop_cap = nvs_get_u8(h, NVS_KEY_BOOK_DROP_CAP, &drop_cap) == ESP_OK && drop_cap == 1;
+    uint8_t keyboard_abc = 0;
+    s_keyboard_abc = nvs_get_u8(h, NVS_KEY_KEYBOARD_ABC, &keyboard_abc) == ESP_OK && keyboard_abc == 1;
     uint8_t book_px = BOOK_READER_PX_DEFAULT;
     s_book_px = nvs_get_u8(h, NVS_KEY_BOOK_PX, &book_px) == ESP_OK
         ? valid_book_px(book_px) : BOOK_READER_PX_DEFAULT;
@@ -1301,6 +1305,18 @@ bool app_settings_set_book_drop_cap(bool enabled) {
     if (err == ESP_OK) err = settings_backup_commit(h);
     nvs_close(h);
     if (err == ESP_OK) s_book_drop_cap = enabled;
+    return err == ESP_OK;
+}
+
+bool app_settings_keyboard_abc(void) { return s_keyboard_abc; }
+bool app_settings_set_keyboard_abc(bool abc) {
+    if (abc == s_keyboard_abc) return true;
+    nvs_handle_t h;
+    if (backup_nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK) return false;
+    esp_err_t err = backup_nvs_set_u8(h, NVS_KEY_KEYBOARD_ABC, abc);
+    if (err == ESP_OK) err = settings_backup_commit(h);
+    nvs_close(h);
+    if (err == ESP_OK) s_keyboard_abc = abc;
     return err == ESP_OK;
 }
 

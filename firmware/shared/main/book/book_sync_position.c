@@ -6,6 +6,7 @@
 #include <strings.h>
 #include "book_epub.h"
 #include "html_text.h"
+#include "book_source_internal.h"
 static bool epub_path(const char* path) {
     const char* dot = path ? strrchr(path, '.') : NULL;
     return dot && !strcasecmp(dot, ".epub");
@@ -58,12 +59,54 @@ esp_err_t book_sync_export(
     book_epub_close(book);
     return err;
 }
+bool book_sync_txt_position(const uint32_t *chapter_offsets, size_t count, uint32_t total, uint32_t bom,
+                            double ratio, uint16_t *chapter, uint32_t *text_offset) {
+    if (!chapter_offsets || !count || !chapter || !text_offset || !isfinite(ratio) || ratio < 0 || ratio > 1) return false;
+    if (count > UINT16_MAX + 1u) count = UINT16_MAX + 1u;
+    uint32_t target = (uint32_t)(ratio * (double)total);
+    size_t lo = 0, hi = count;
+    while (hi - lo > 1) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (chapter_offsets[mid] <= target) lo = mid; else hi = mid;
+    }
+    uint32_t start = chapter_offsets[lo] ? chapter_offsets[lo] : bom;
+    uint32_t end = lo + 1 < count ? chapter_offsets[lo + 1] : total;
+    if (target < start) target = start;
+    // 留在本章内：最后一个字节之前。/ Stay inside the chapter, before its last byte.
+    if (end > start && target >= end) target = end - 1;
+    *chapter = (uint16_t)lo;
+    *text_offset = target - start;
+    return true;
+}
+
+// TXT 只有百分比可用：独立打开文件读目录，不碰当前书源。
+// TXT can use only the percentage: open the file independently for its index without touching the current source.
+static esp_err_t txt_import(const char *path, double ratio, uint16_t *chapter, uint32_t *offset) {
+    book_txt_t txt;
+    memset(&txt, 0, sizeof(txt));
+    esp_err_t err = book_txt_open(&txt, path);
+    uint32_t *offsets = NULL;
+    if (err == ESP_OK && txt.count) offsets = malloc(sizeof(uint32_t) * txt.count);
+    if (err == ESP_OK && txt.count && !offsets) err = ESP_ERR_NO_MEM;
+    if (err == ESP_OK) {
+        for (size_t i = 0; i < txt.count; ++i) offsets[i] = txt.entries[i].offset;
+        if (!book_sync_txt_position(offsets, txt.count, txt.total, txt.bom, ratio, chapter, offset)) err = ESP_ERR_NOT_FOUND;
+    }
+    free(offsets);
+    if (txt.file) fclose(txt.file);
+    free(txt.entries);
+    return err;
+}
+
 esp_err_t book_sync_import(
     const char* path, const char* pointer, double ratio, uint16_t* chapter, uint32_t* offset,
     bool* exact) {
-    if (!chapter || !offset || !exact || !epub_path(path) || !isfinite(ratio) || ratio < 0 ||
-        ratio > 1)
+    if (!chapter || !offset || !exact || !path || !isfinite(ratio) || ratio < 0 || ratio > 1)
         return ESP_ERR_INVALID_ARG;
+    if (!epub_path(path)) {
+        *exact = false;
+        return txt_import(path, ratio, chapter, offset);
+    }
     *exact = false;
     book_epub_t* book = NULL;
     char* html = NULL;

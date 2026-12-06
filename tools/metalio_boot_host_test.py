@@ -23,7 +23,7 @@ static int ble_pt_suspend_for_sleep(void){radio_paused=!ble_error;return ble_err
 static void ble_pt_resume_after_sleep(void){radio_paused=false;++ble_restores;}
 static int metalio_download_prepare(void){assert(radio_paused);route_retained=!route_error;return route_error;}
 static void metalio_download_cancel(void){assert(route_retained);route_retained=false;}
-static int app_sync_time_to_pmu(void){assert(route_retained);++time_saves;return 0;}
+static int sync_time_before_power(void){assert(route_retained);++time_saves;return 0;}
 static int metalio_request_download(void){assert(route_retained&&radio_paused);++requests;return request_error;}
 static void download_trace(const char *stage,bool first){assert(stage&&radio_paused);assert(first||route_retained);}
 // These operations would make the cancellable UI unsafe; fail the test if production calls them.
@@ -37,14 +37,14 @@ for name in ['app_download_active','app_cancel_download','app_enter_download']:
 unit+=r'''int main(void){
  app_cancel_download();assert(!wifi_restores&&!ble_restores&&!app_download_active());
  usb_active=true;assert(app_enter_download()==ESP_ERR_INVALID_STATE&&!radio_paused&&!route_retained&&!requests);usb_active=false;
- transfer_busy=true;assert(app_enter_download()==ESP_ERR_NOT_FINISHED&&!radio_paused&&!route_retained&&!requests);
- transfer_busy=false;ble_error=-2;assert(app_enter_download()==-2&&wifi_restores==1&&!route_retained&&!requests);
- ble_error=0;route_error=-3;assert(app_enter_download()==-3&&!radio_paused&&ble_restores==1&&wifi_restores==2&&!requests);
- route_error=0;request_error=-4;assert(app_enter_download()==-4&&!radio_paused&&!route_retained&&ble_restores==2&&wifi_restores==3&&!app_download_active());
+ transfer_busy=true;assert(app_enter_download()==ESP_ERR_NOT_FINISHED&&!radio_paused&&!route_retained&&!requests&&wifi_restores==1);
+ transfer_busy=false;ble_error=-2;assert(app_enter_download()==-2&&wifi_restores==2&&ble_restores==1&&!route_retained&&!requests);
+ ble_error=0;route_error=-3;assert(app_enter_download()==-3&&!radio_paused&&ble_restores==2&&wifi_restores==3&&!requests);
+ route_error=0;request_error=-4;assert(app_enter_download()==-4&&!radio_paused&&!route_retained&&ble_restores==3&&wifi_restores==4&&!app_download_active());
  request_error=0;assert(app_enter_download()==ESP_OK&&app_download_active()&&route_retained&&radio_paused);
  assert(app_enter_download()==ESP_OK&&app_download_active()&&time_saves==2); // retry cannot re-pause/re-save
- app_cancel_download();assert(!app_download_active()&&!route_retained&&!radio_paused&&wifi_restores==4&&ble_restores==3);
- app_cancel_download();assert(wifi_restores==4&&ble_restores==3);
+ app_cancel_download();assert(!app_download_active()&&!route_retained&&!radio_paused&&wifi_restores==5&&ble_restores==4);
+ app_cancel_download();assert(wifi_restores==5&&ble_restores==4);
  assert(app_enter_download()==ESP_OK&&app_download_active());app_cancel_download();
  assert(app_enter_download()==ESP_OK&&app_download_active());
  int wifi_before=wifi_restores,ble_before=ble_restores;

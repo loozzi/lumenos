@@ -24,6 +24,7 @@ typedef int esp_err_t;
 #define EPD_DRAW_ALIGN_CENTER 0
 enum{READ_PICO_TRANSFER_STOPPED,READ_PICO_TRANSFER_STARTING,READ_PICO_TRANSFER_READY,READ_PICO_TRANSFER_ERROR};
 static int s_quick_notice_kind;
+static const char *s_quick_preset_name;
 static esp_err_t s_quick_notice_error;
 static char s_quick_notice_text[96];
 typedef struct{int state,mode;bool network_ready;}read_pico_transfer_status_t;

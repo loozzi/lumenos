@@ -40,7 +40,7 @@ static size_t page_start,page_end=SIZE_MAX;
 static int definition_ys[10];
 static char definition_texts[10][192];
 static int glyph_y=300,glyph_x=40;
-typedef enum {UI_ICON_SEARCH,UI_ICON_HIGHLIGHTER,UI_ICON_PENCIL,UI_ICON_SAVE,UI_ICON_LIST,UI_ICON_CHEVRON_LEFT,UI_ICON_CHEVRON_RIGHT,UI_ICON_X,UI_ICON_REFRESH_CW,UI_ICON_SLIDERS_HORIZONTAL,UI_ICON_CHEVRON_UP,UI_ICON_CHEVRON_DOWN} ui_icon_t;
+typedef enum {UI_ICON_SEARCH,UI_ICON_HIGHLIGHTER,UI_ICON_PENCIL,UI_ICON_SAVE,UI_ICON_LIST,UI_ICON_CHEVRON_LEFT,UI_ICON_CHEVRON_RIGHT,UI_ICON_X,UI_ICON_REFRESH_CW,UI_ICON_SLIDERS_HORIZONTAL,UI_ICON_CHEVRON_UP,UI_ICON_CHEVRON_DOWN,UI_ICON_BOOK_OPEN} ui_icon_t;
 static void ui_draw_icon(uint8_t *fb,int x,int y,int size,ui_icon_t icon,uint8_t color){(void)fb;(void)x;(void)y;(void)size;(void)icon;(void)color;++icon_calls;}
 static const char *test_text="apple banana carrot";
 static bool book_layout_vertical(void){return vertical;}
@@ -99,6 +99,9 @@ static unsigned loads,saves;static size_t loaded_chapter,loaded_offset;
 static bool load_chapter(app_ctx_t *ctx,size_t ch,size_t off,bool last){(void)ctx;(void)last;++loads;loaded_chapter=ch;loaded_offset=off;return true;}
 static void save_progress(void){++saves;}
 static void reader_jump_back_push(app_ctx_t *ctx){(void)ctx;}
+static char find_opened[64];static bool find_open_flag;
+static bool book_find_active(void){return find_open_flag;}
+static void book_find_open(const char *q){find_open_flag=true;snprintf(find_opened,sizeof(find_opened),"%s",q?q:"");}
 static void render(app_ctx_t *ctx,uint8_t *fb){(void)ctx;book_notes_draw(fb,s_page,body_rect(),s_px);}
 '''
 adapter+=function('app_book_landscape_ready',root/'main/apps/app_book.c')+'\n'
@@ -161,17 +164,21 @@ int main(void){
  assert(icon_calls==0);
  assert(event(UI_GESTURE_MOVE,240,310));assert(s->start==0&&s->end==12);
  assert(event(UI_GESTURE_CANCEL,240,310));assert(!s->dragging&&book_notes_active());
- book_notes_draw(NULL,0,body_rect(),24);assert(icon_calls>=5);
- assert(action(1));assert(s->annotations.count==1&&s->annotations.sequence==1&&!book_notes_active());
+ book_notes_draw(NULL,0,body_rect(),24);assert(icon_calls>=6);
+ /* “Tìm” mang phần chọn sang trang tìm trong sách. / “Tìm” carries the selection into in-book search. */
+ assert(action(1));assert(!book_notes_active()&&find_open_flag&&strlen(find_opened)==12&&!strncmp(find_opened,test_text,12));
+ find_open_flag=false;
+ assert(event(UI_GESTURE_LONG_PRESS,60,310));assert(event(UI_GESTURE_MOVE,240,310));assert(event(UI_GESTURE_CANCEL,240,310));
+ assert(action(2));assert(s->annotations.count==1&&s->annotations.sequence==1&&!book_notes_active());
  int painted=writes;book_notes_draw(NULL,0,body_rect(),24);assert(writes>painted);
  assert(event(UI_GESTURE_LONG_PRESS,60,310));assert(event(UI_GESTURE_MOVE,240,310));assert(event(UI_GESTURE_CANCEL,240,310));
- assert(action(2));assert(s->mode==EDIT_NOTE);
+ assert(action(3));assert(s->mode==EDIT_NOTE);
  assert(ui_text_edit_insert(&s->edit,"A note"));assert(event(UI_GESTURE_TAP,60,370));
  assert(!strcmp(s->annotations.items[0].note,"A note"));
- assert(action(2));keyboard_result=UI_KEYBOARD_DONE;assert(event(UI_GESTURE_TAP,590,1020));
+ assert(action(3));keyboard_result=UI_KEYBOARD_DONE;assert(event(UI_GESTURE_TAP,590,1020));
  assert(!book_notes_active()&&!strcmp(s->annotations.items[0].note,"A note"));keyboard_result=UI_KEYBOARD_NONE;
  assert(event(UI_GESTURE_LONG_PRESS,60,310));assert(event(UI_GESTURE_MOVE,240,310));assert(event(UI_GESTURE_CANCEL,240,310));
- assert(action(2));assert(ui_text_edit_insert(&s->edit," retry"));
+ assert(action(3));assert(ui_text_edit_insert(&s->edit," retry"));
  char blocked[700];snprintf(blocked,sizeof(blocked),"%s/%016llx-%u-%016llx.%u.ann.tmp",s->storage_root,
     (unsigned long long)s->annotations.path_hash,s->annotations.chapter,
     (unsigned long long)s->annotations.text_hash,(s->annotations.sequence+1)&1);
@@ -179,8 +186,8 @@ int main(void){
  assert(s->mode==EDIT_NOTE&&s->valid&&!strcmp(s->annotations.items[0].note,"A note"));
  assert(!strcmp(s->draft,"A note retry"));assert(!rmdir(blocked));
  assert(event(UI_GESTURE_TAP,60,370));assert(s->mode==SELECT&&!strcmp(s->annotations.items[0].note,"A note retry"));
- assert(action(2));s->draft[6]=0;assert(event(UI_GESTURE_TAP,60,370));
- assert(action(1));assert(!strcmp(s->annotations.items[0].note,"A note"));
+ assert(action(3));s->draft[6]=0;assert(event(UI_GESTURE_TAP,60,370));
+ assert(action(2));assert(!strcmp(s->annotations.items[0].note,"A note"));
  book_notes_cancel();assert(!held&&!book_notes_active());
  book_notes_bind("book.txt",0,test_text,strlen(test_text));assert(s->annotations.count==1&&!strcmp(s->annotations.items[0].note,"A note"));
  // 1.6.0：整本书标签、导出与本章跳转。/ Whole-book tab, export and same-chapter jump.
@@ -204,7 +211,7 @@ int main(void){
  assert(event(UI_GESTURE_TAP,300,870)&&!s->list_book&&!s->book); // 回到本章 / back to this chapter
  assert(!unlink("dpReader_note/book.txt/ghi-chu.md"));book_notes_cancel();
  assert(event(UI_GESTURE_LONG_PRESS,60,310));assert(event(UI_GESTURE_MOVE,240,310));assert(event(UI_GESTURE_CANCEL,240,310));
- assert(action(3));assert(s->mode==LIST);
+ assert(action(4));assert(s->mode==LIST);
  {unsigned saved_count=s->annotations.count;s->annotations.count=15;
  assert(book_notes_volume_key(1,&redraw)&&s->list_at==7&&redraw==APP_REDRAW_PAGE&&s->mode==LIST);
  assert(book_notes_volume_key(1,&redraw)&&s->list_at==14);

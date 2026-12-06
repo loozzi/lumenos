@@ -15,6 +15,7 @@
  * Starting temporary WiFi while already connected returned invalid state, so sync now routes by connection state.
  */
 #include "read_pico_search.h"
+#include "../../main/font/vn_diacritics.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -1850,6 +1851,8 @@ static esp_err_t upload_handler(httpd_req_t *req) {
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
         httpd_query_key_value(query, "name", encoded, sizeof(encoded)) != ESP_OK || !decode_name(encoded, name))
         return respond_error(req, 400);
+    // 新上传的文件名统一为 NFC（macOS 常传 NFD）。/ New uploads are stored with NFC names (macOS often sends NFD).
+    vn_normalize_utf8_inplace(name, strlen(name));
     int resolved = resolve_mutation_path(s_root, name, path, sizeof(path));
     if (resolved) return respond_error(req, resolved);
     snprintf(part, sizeof(part), "%s.part", path);
@@ -3607,6 +3610,8 @@ static esp_err_t upload_handler(httpd_req_t *req) {
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
         httpd_query_key_value(query, "name", encoded, sizeof(encoded)) != ESP_OK || !decode_name(encoded, name))
         return respond_error(req, 400);
+    // 新上传的文件名统一为 NFC（macOS 常传 NFD）。/ New uploads are stored with NFC names (macOS often sends NFD).
+    vn_normalize_utf8_inplace(name, strlen(name));
     int resolved = resolve_mutation_path(s_root, name, path, sizeof(path));
     if (resolved) return respond_error(req, resolved);
     snprintf(part, sizeof(part), "%s.part", path);

@@ -59,6 +59,7 @@ typedef struct {
     bool jump_pending;           // 待跳到其他章 / Pending jump to another chapter
     uint32_t jump_chapter;
     size_t jump_offset;
+    char find[64];               // “Tìm” 带出的选中文字 / Selection carried out by “Tìm”
     const html_link_t *links;
     size_t link_count;
     book_notes_footnote_fn footnote_load;
@@ -84,6 +85,10 @@ void book_notes_cancel(void) {
 }
 void book_notes_set_book(const char *title,book_notes_title_fn chapter_title) {
     snprintf(s_book_title,sizeof(s_book_title),"%s",title?title:"");s_chapter_title=chapter_title;
+}
+bool book_notes_take_find(char *query,size_t cap) {
+    if(!s||!s->find[0]||!query||!cap)return false;
+    snprintf(query,cap,"%s",s->find);s->find[0]=0;return true;
 }
 bool book_notes_take_jump(uint32_t *chapter,size_t *offset) {
     if(!s||!s->jump_pending)return false;
@@ -135,7 +140,8 @@ void book_notes_bind_links(const html_link_t *links,size_t count,book_notes_foot
 }
 static bool hit(EpdRect r,int x,int y){return x>=r.x&&y>=r.y&&x<r.x+r.width&&y<r.y+r.height;}
 static ui_icon_t action_icon(const char *label) {
-    if(!strcmp(label,"Tra từ"))return UI_ICON_SEARCH;
+    if(!strcmp(label,"Tra từ"))return UI_ICON_BOOK_OPEN;
+    if(!strcmp(label,"Tìm"))return UI_ICON_SEARCH;
     if(!strcmp(label,"Tô sáng"))return UI_ICON_HIGHLIGHTER;
     if(!strcmp(label,"Ghi chú"))return UI_ICON_PENCIL;
     if(!strcmp(label,"Lưu ghi chú"))return UI_ICON_SAVE;
@@ -156,7 +162,7 @@ static void button_icon(uint8_t *fb,EpdRect r,const char *label,ui_icon_t icon) 
 static void button(uint8_t *fb,EpdRect r,const char *label) { button_icon(fb,r,label,action_icon(label)); }
 static EpdRect menu_action_rect(int action) {
     int y=s->mode==SELECT?s->menu_y:0;
-    return (EpdRect){26+action*126,y+4,122,64};
+    return (EpdRect){26+action*105,y+4,102,64};
 }
 typedef struct {int top,bottom;bool found;} selection_bounds_t;
 static void selection_bounds(void *ctx,size_t a,size_t b,EpdRect r) {
@@ -418,8 +424,8 @@ void book_notes_draw(uint8_t *fb,size_t page,EpdRect body,int px) {
     int menu_y=s->mode==SELECT?s->menu_y:0;
     ui_fill_round_rect(fb,(EpdRect){24,menu_y,636,72},12,0xff);
     ui_draw_control_frame(fb,(EpdRect){24,menu_y,636,72},12,0x50);
-    const char *labels[]={"Tra từ","Tô sáng","Ghi chú","Các ghi chú","Đóng"};
-    for(int i=0;i<5;i++) {
+    const char *labels[]={"Tra từ","Tìm","Tô sáng","Ghi chú","Các ghi chú","Đóng"};
+    for(int i=0;i<6;i++) {
         EpdRect r=menu_action_rect(i);
         ui_fill_round_rect(fb,r,10,0xe0);
         ui_draw_icon(fb,r.x+r.width/2,r.y+18,24,action_icon(labels[i]),0);
@@ -610,7 +616,16 @@ bool book_notes_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev,size_t page,
        !hit((EpdRect){24,0,636,72},x,y)) {
         book_notes_cancel();*redraw=APP_REDRAW_PAGE;return true;
     }
-    if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(4),x,y)){book_notes_cancel();*redraw=APP_REDRAW_PAGE;return true;}
+    if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(5),x,y)){book_notes_cancel();*redraw=APP_REDRAW_PAGE;return true;}
+    if(ev->type==UI_GESTURE_TAP&&s->mode!=EDIT_NOTE&&s->mode!=DICTS&&hit(menu_action_rect(1),x,y)) {
+        // 选中文字交给书内查找，在 UTF-8 边界截到 63 字节。/ Hand the selection to in-book search, cut to 63 bytes on a UTF-8 boundary.
+        size_t n=s->text&&s->end>s->start?s->end-s->start:0;
+        if(n>sizeof(s->find)-1){n=sizeof(s->find)-1;while(n&&((unsigned char)s->text[s->start+n]&0xc0)==0x80)--n;}
+        if(n)memcpy(s->find,s->text+s->start,n);
+        s->find[n]=0;
+        if(!s->find[0])snprintf(s->find,sizeof(s->find)," ");
+        book_notes_cancel();*redraw=APP_REDRAW_PAGE;return true;
+    }
     if(s->mode==EDIT_NOTE) {
         if(hit((EpdRect){36,350,180,58},x,y)) {if(!ui_keyboard_pending()&&save_note(s->draft)){ui_keyboard_end();s->mode=SELECT;place_menu(page,body,px);}}
         else {
@@ -635,17 +650,17 @@ bool book_notes_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev,size_t page,
         *redraw=APP_REDRAW_PAGE;return true;
     }
     if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(0),x,y))start_lookup();
-    else if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(1),x,y)) {
+    else if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(2),x,y)) {
         const char *note="";
         for(uint32_t i=0;i<s->annotations.count;i++)if(s->annotations.items[i].start==s->start&&s->annotations.items[i].end==s->end)note=s->annotations.items[i].note;
         /* put clears its destination, so copy an existing note before updating. */
         snprintf(s->draft,sizeof(s->draft),"%s",note);if(save_note(s->draft))book_notes_cancel();
     }
-    else if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(2),x,y)) {
+    else if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(3),x,y)) {
         s->draft[0]=0;
         for(uint32_t i=0;i<s->annotations.count;i++)if(s->annotations.items[i].start==s->start&&s->annotations.items[i].end==s->end)snprintf(s->draft,sizeof(s->draft),"%s",s->annotations.items[i].note);
         book_dictionary_close(&s->dictionary);close_dirs();s->mode=EDIT_NOTE;ui_text_edit_init(&s->edit,s->draft,sizeof(s->draft));ui_keyboard_begin(&s->edit,false);
-    } else if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(3),x,y)){book_dictionary_close(&s->dictionary);close_dirs();s->mode=LIST;s->list_at=0;}
+    } else if(ev->type==UI_GESTURE_TAP&&hit(menu_action_rect(4),x,y)){book_dictionary_close(&s->dictionary);close_dirs();s->mode=LIST;s->list_at=0;}
     else if(s->mode==LOOKUP) {
         if(hit((EpdRect){48,810,170,58},x,y)&&s->definition_page)s->definition_page--;
         else if(hit((EpdRect){230,810,170,58},x,y)&&s->definition_page<50)s->definition_page++;

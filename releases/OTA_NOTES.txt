@@ -1,1 +1,1 @@
-LumenOS 1.6.8: Thêm mục Ứng dụng trên thanh điều hướng với Flashcard và trò chơi Sudoku ba mức Dễ/Trung bình/Khó, có ghi chú, hoàn tác và lưu ván đang chơi.
+LumenOS 1.7.0: Gõ tiếng Việt kiểu Telex; tìm trong sách (bỏ qua dấu, có nút Dừng); tên sách tiếng Việt thống nhất dấu; KOSync cho sách TXT theo phần trăm; chạm biểu tượng đèn trong Cài đặt nhanh để đổi nhanh ba mức đèn.

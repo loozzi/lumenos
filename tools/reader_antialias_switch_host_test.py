@@ -9,7 +9,6 @@ unit=r'''
 #include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
-static uint8_t turn_effect_stub;static void app_settings_set_reader_turn_effect(uint8_t e){turn_effect_stub=e;}
 #include <stdbool.h>
 #include <stdio.h>
 static bool saved,active,fail,s_reader_cleanup;static unsigned locks,invalidations;static int s_turns;
@@ -46,6 +45,7 @@ int main(void){
 source=(R/'main/apps/app_book.c').read_text();part=source[source.index('bool ok = reader_apply_antialias(on);'):];assert 'if(ok)return APP_REDRAW_FULL;' in part[:700]
 with tempfile.TemporaryDirectory() as d:
  p=Path(d);(p/'test.c').write_text(unit)
- for board in (0,1):
+ # Pico đã bỏ; bản S31 luôn đặt lại chế độ quang học. / Pico is gone; S31 always resets the optical mode.
+ for board in (1,):
   subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-fsanitize=undefined',f'-DDPREADER_BOARD_METALIO47={board}',str(p/'test.c'),'-o',str(p/'test')],check=True)
   subprocess.run([str(p/'test')],check=True)
