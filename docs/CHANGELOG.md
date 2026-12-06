@@ -1,3 +1,13 @@
+## LumenOS 1.7.0 · Bản thử cục bộ · 2026-12-06 (chỉ Full, chưa phát hành)
+
+- **Gõ tiếng Việt kiểu Telex:** bàn phím có phím TELEX/ABC ở góc trên trái, máy nhớ lựa chọn. Gõ aa/ee/oo → â/ê/ô, aw/ow/uw → ă/ơ/ư, dd → đ, dấu bằng s f r x j (z xoá dấu). Gõ lặp phím để lấy lại chữ gốc ("tess" → "tes"). Dấu đặt kiểu mới (hoà, khoẻ, thuý). Xoá lùi rồi gõ tiếp vẫn ghép dấu đúng vào từ trước con trỏ. Ô mật khẩu, địa chỉ máy chủ và tên đăng nhập luôn gõ ABC.
+- **Tìm trong sách:** nút "Tìm" trên thanh công cụ khi đọc, hoặc chọn chữ rồi bấm "Tìm". Mặc định bỏ qua dấu và hoa/thường ("nguoi" tìm ra "Người", "người"); bật "Đúng dấu" để tìm chính xác. Máy quét từng chương, hiện tiến độ và có nút Dừng; tối đa 200 kết quả, mỗi kết quả có tên chương và đoạn trích gạch dưới chữ tìm được. Bấm một kết quả để nhảy tới, nút quay lại đưa về chỗ đang đọc. Nhớ 8 từ tìm gần nhất. Trang tìm luôn dọc.
+- **Tên sách dấu tiếng Việt thống nhất:** tên sách từ tệp, OPDS và tệp tải lên qua WiFi được chuẩn hoá về dạng dựng sẵn (NFC), nên sách tạo trên macOS không còn hiện dấu rời hay bị coi là hai tên khác nhau. Tệp trên thẻ không bị đổi tên.
+- **KOSync cho sách TXT:** kéo vị trí đọc từ máy/ứng dụng khác cho sách TXT theo phần trăm (trước đây chỉ EPUB). Vị trí là gần đúng, rơi vào chương tương ứng.
+- **Mức đèn nhanh:** trong Cài đặt nhanh, chạm biểu tượng bên trái thanh trượt đèn để xoay vòng ba mức: Ấm dịu, Ban ngày, Sáng nhất. Máy hiện tên mức vừa chọn.
+- Kiểm thử: test mới cho Telex (88 trường hợp), bàn phím Telex, tìm trong sách, tên NFC, vị trí KOSync TXT và mức đèn. Sửa 14 test cũ cho khớp mã hiện tại (danh sách test loại trừ giảm từ 59 xuống 45).
+- Chưa thử trên thiết bị. Love Book giữ nguyên 1.5.18-love.
+
 ## LumenOS 1.6.8 · Phát hành chính thức · 2026-12-03 (chỉ Full)
 
 - **Mục Ứng dụng mới trên thanh điều hướng:** thanh dưới có thêm nút "Ứng dụng" (biểu tượng lưới) cạnh Trang chủ, Kệ sách, Tệp tin. Bấm vào sẽ thấy các ứng dụng xếp dạng lưới: Sudoku và Flashcard (trang học từ bằng thẻ đã có, vẫn mở được từ Trang chủ và Tệp tin). Mở Flashcard từ lưới thì nút quay lại trở về lưới.
