@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "edition": "full",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "project": "Kiikoread_Metalio_S31",
   "board": "Metalio-EINK4-Plus-S31",
   "layout": "metalio-s31-dual-5m-v1",
@@ -9,8 +9,8 @@
   "usb_only": false,
   "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
   "flash_page": "https://loozzi.github.io/lumenos/",
-  "previous_version": "1.6.8",
-  "notes": "LumenOS 1.7.0: Gõ tiếng Việt kiểu Telex; tìm trong sách (bỏ qua dấu, có nút Dừng); tên sách tiếng Việt thống nhất dấu; KOSync cho sách TXT theo phần trăm; chạm biểu tượng đèn trong Cài đặt nhanh để đổi nhanh ba mức đèn.",
+  "previous_version": "1.7.0",
+  "notes": "LumenOS 1.8.0: Trò chơi Dò mìn ba mức Dễ/Trung bình/Khó (ô mở đầu luôn an toàn, giữ lâu để cắm cờ); bảng Kỷ lục cho Sudoku và Dò mìn; mục Ứng dụng tự chia trang.",
   "usb_parts": {
     "bootloader.bin": {
       "size": 22448,
@@ -24,15 +24,15 @@
     },
     "storage-empty.bin": {
       "size": 5898240,
-      "sha256": "7b2d4b10b9b0e2429a66d8e948c12e6c5d4063a6eed1eab4c0a043ec3e2c933a",
-      "md5": "5827d4ec3a157926af5b714634b549a7"
+      "sha256": "c25f6f90c28700b898697c35592e3ad422e7da52fd01b8584da376664fe5ca1f",
+      "md5": "38d823abf0a9e0217f6fe85d66344bd0"
     }
   },
   "clean_image": {
-    "sha256": "cdf36ae27642bc23d2c3e9f42edf3c79554249c132eb02d9c93b7939b3466b90",
-    "md5": "7c414399745a33aa63aa7fd36b334a66"
+    "sha256": "a19b9d2c3ba847263138bbcce987bb32e7463ebc02695f95371f8cb1d64222d0",
+    "md5": "c3769404fbc3d33bba796f7cc0fe0a34"
   },
-  "size": 5087488,
-  "sha256": "198e37caf8a3af14d5de55b6c1186c1ac7c8c6c79d83662c19a710b68e80b37e",
-  "md5": "6b47822ebcafea754dc83556e2fcecf9"
+  "size": 5096384,
+  "sha256": "15cd7163c115648398625f46d342003a1f9f0d4e9b6cd5ecc2ff4197bb76445d",
+  "md5": "13f55829b7d394d8a5d97b18696d8d41"
 }

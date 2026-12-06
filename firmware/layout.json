@@ -255,6 +255,13 @@
     "main/apps/app_apps.c": "firmware/shared/main/apps/app_apps.c",
     "main/apps/app_sudoku.c": "firmware/shared/main/apps/app_sudoku.c",
     "main/apps/sudoku.c": "firmware/shared/main/apps/sudoku.c",
-    "main/apps/sudoku.h": "firmware/shared/main/apps/sudoku.h"
+    "main/apps/sudoku.h": "firmware/shared/main/apps/sudoku.h",
+    "main/apps/app_minesweeper.c": "firmware/shared/main/apps/app_minesweeper.c",
+    "main/apps/game_kit.c": "firmware/shared/main/apps/game_kit.c",
+    "main/apps/game_kit.h": "firmware/shared/main/apps/game_kit.h",
+    "main/apps/game_shell.c": "firmware/shared/main/apps/game_shell.c",
+    "main/apps/game_shell.h": "firmware/shared/main/apps/game_shell.h",
+    "main/apps/minesweeper.c": "firmware/shared/main/apps/minesweeper.c",
+    "main/apps/minesweeper.h": "firmware/shared/main/apps/minesweeper.h"
   }
 }

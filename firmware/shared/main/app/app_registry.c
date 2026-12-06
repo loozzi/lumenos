@@ -20,6 +20,7 @@ extern const app_desc_t app_device_settings;
 extern const app_desc_t app_vocab;
 extern const app_desc_t app_apps;
 extern const app_desc_t app_sudoku;
+extern const app_desc_t app_minesweeper;
 #endif
 
 // 正式产品页面清单；工厂测试与历史示例不进入用户导航。
@@ -38,6 +39,7 @@ static const app_desc_t* const s_apps[] = {
     // User 2026-12-03: the Apps tab grid and Sudoku, appended to keep existing indices.
     &app_apps,
     &app_sudoku,
+    &app_minesweeper,
 #endif
 };
 
