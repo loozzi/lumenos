@@ -114,37 +114,17 @@
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: collect2: error: ld returned 1 exit status"
     },
-    "crash_report_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :58:38: error: ‘RvExcFrame’ has no member named ‘sp’"
-    },
     "display_follow_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: AssertionError: display_follow_busy"
-    },
-    "font_filename_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :56:32: error: ‘TTF_FONT_BITTER_REGULAR’ undeclared (first use in this function)"
     },
     "font_koreader_ui_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ: cần tài nguyên nhúng ui_hanzi.bin (phông chữ Trung của giao diện cũ)"
     },
-    "font_optional_memory_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :95:5: error: implicit declaration of function ‘close_system_family’ [-Werror=implicit-function-declaration]"
-    },
-    "gray_ui_recovery_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: FileNotFoundError: [Errno 2] No such file or directory: 'build/book-tests/metalio_clear_checked.inc'"
-    },
     "home_preferences_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ: trích hàm lưu cài đặt Home nay đi qua backup_nvs_* và trạng thái giao diện đơn giản (SIMPLE_UI_NS, s_simple_full_ui, …)"
-    },
-    "input_editors_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :30:5: error: implicit declaration of function ‘settings_editor_open’ [-Werror=implicit-function-declaration]"
     },
     "lock_collage_host_test.py": {
       "category": "stale",
@@ -153,10 +133,6 @@
     "main_key_paging_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ: kệ sách nay dùng ui_pager_draw_at/ui_pager_area_at, shelf_pager_top và menu tác vụ phím trước; nhãn kiểm vẫn là tiếng Trung"
-    },
-    "metalio_boot_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: test: :76: main: Assertion `app_enter_download()==-2&&wifi_restores==1&&!route_retained&&!requests' failed."
     },
     "metalio_boot_wake_host_test.py": {
       "category": "stale",
@@ -174,10 +150,6 @@
       "category": "stale",
       "reason": "Fixture cũ: đường đảo màu nay qua display_inverted_output và METALIO_CPU_GUARD_OR_RETURN"
     },
-    "metalio_key_layout_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :101:9: error: implicit declaration of function ‘ui_draw_soft_card’ [-Werror=implicit-function-declaration]"
-    },
     "metalio_main_white_erase_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: :25:9: error: implicit declaration of function ‘home_covers_navigation’ [-Werror=implicit-function-declaration]"
@@ -185,10 +157,6 @@
     "metalio_manual_sd_recovery_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: ValueError: substring not found"
-    },
-    "metalio_power_choice_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ: menu chọn nút đánh thức đổi sang SET_PICK_WAKE_BUTTONS và danh sách lựa chọn mới"
     },
     "metalio_root_entry_host_test.py": {
       "category": "stale",
@@ -214,10 +182,6 @@
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: AssertionError: draw_reader_header"
     },
-    "packed_fill_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :38:23: error: ‘display’ undeclared (first use in this function)"
-    },
     "pmic_gate_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: AssertionError: ioe_commit"
@@ -226,21 +190,9 @@
       "category": "pico",
       "reason": "Kiểm components/read_pico_pmu/read_pico_pmu.c của bo Pico; cây test S31 không có thành phần này"
     },
-    "reader_antialias_switch_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ: số lần lật trang mong đợi theo đường làm mới chữ trước 1.5.14"
-    },
-    "reader_controls_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: build/tmp9849hs99/test.c:36:45: error: ‘READER_TOOLS_TOP’ undeclared (first use in this function)"
-    },
     "reader_panel_four_gray_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: main/settings.h:15:10: fatal error: esp_err.h: No such file or directory"
-    },
-    "reader_shortcuts_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: test: :227: main: Assertion `count>=2&&count<=13' failed."
     },
     "reading_origin_host_test.py": {
       "category": "stale",
@@ -302,10 +254,6 @@
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: dùng mô hình thanh điều hướng trước bản 2026-11-17 (thiếu nav_slot_t)"
     },
-    "sleep_hours_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: ValueError: substring not found"
-    },
     "sleep_power_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: AssertionError: sleep_pulldown_pins"
@@ -337,10 +285,6 @@
     "title_missing_glyph_host_test.py": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: AssertionError"
-    },
-    "txt_utf16_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: test: :57: verify: Assertion `used+len<=n&&!memcmp(out,want+used,len)' failed."
     },
     "ui_font_coverage_host_test.py": {
       "category": "stale",

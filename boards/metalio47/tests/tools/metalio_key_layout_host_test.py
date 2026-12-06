@@ -38,7 +38,7 @@ static void draw_sheet_back(uint8_t *fb,int y){(void)fb;assert(y==270);}
 static void epd_draw_circle(int x,int y,int radius,int color,uint8_t *fb){(void)fb;(void)radius;(void)color;if(y==418){assert(x==134);++rings;}}
 static void epd_fill_circle(int x,int y,int radius,int color,uint8_t *fb){(void)x;(void)y;(void)radius;(void)color;(void)fb;}
 static void ui_fill_round_rect(uint8_t *fb,EpdRect r,int radius,int color){(void)fb;(void)radius;(void)color;if(r.y==415){assert(r.x==342-26||r.x==550-26);++bars;}}
-static void ui_draw_control_frame(uint8_t *fb,EpdRect r,int radius,int color){(void)fb;(void)r;(void)radius;(void)color;}
+static void ui_draw_soft_card(uint8_t *fb,EpdRect r,int radius,bool selected){(void)fb;(void)r;(void)radius;(void)selected;}
 static void ui_draw_icon(uint8_t *fb,int x,int y,int size,int icon,int color){(void)fb;(void)x;(void)y;(void)size;(void)icon;(void)color;}
 static void reader_panel_text_vc(uint8_t *fb,int x,int y,int size,const char *text,int align,bool inv){(void)fb;(void)size;(void)align;(void)inv;if(y==473){int column=(x-134)/208;assert(column>=0&&column<3);snprintf(labels[column],32,"%s",text);}}
 static void reader_panel_text(uint8_t *fb,int x,int y,int size,const char *text,int align,bool inv){(void)fb;(void)x;(void)y;(void)size;(void)text;(void)align;(void)inv;}

@@ -33,7 +33,7 @@ void *heap_caps_malloc(size_t bytes,int caps){
 // Redirect the cache shell into the fixture directory; production code handles TXT payloads/version requests.
 bool book_index_cache_prepare(const char *source,const char *tag,uint32_t version,
  char *path,size_t cap,book_index_cache_header_t *key){
- if(disable_cache)return false;assert(!strcmp(tag,"txt")&&version==2);
+ if(disable_cache)return false;assert(!strcmp(tag,"txt")&&version==3);
  struct stat st;assert(!stat(source,&st));
  *key=(book_index_cache_header_t){.magic=123,.version=version,.source_size=(uint32_t)st.st_size,.modified=st.st_mtime,.path_hash=456};
  return snprintf(path,cap,"%s.idx",source)>0;
@@ -129,7 +129,9 @@ with tempfile.TemporaryDirectory(prefix='s31-txt16-') as folder:
         ('utf8-bom',b'\xef\xbb\xbfChapter 1\r\ntext\nChapter 2\nend','Chapter 1\r\ntext\nChapter 2\nend',3),
         ('empty',b'','',0)):
         fixture(label,data,text,0,bom)
-    fixture('gbk','第一章 起点\n中文\n第二章 终点\n再见'.encode('gbk'),'第一章 起点\n中文\n第二章 终点\n再见',3,0)
+    # GBK 码表已移除：每个双字节汉字替换为 U+FFFD。/ The GBK table was removed: each double-byte character becomes U+FFFD.
+    gbk_text='第一章 起点\n中文\n第二章 终点\n再见'
+    fixture('gbk',gbk_text.encode('gbk'),''.join(c if ord(c)<0x80 else '\ufffd' for c in gbk_text),3,0)
     manifest=t/'manifest';manifest.write_text(''.join(rows))
     c=t/'test.c';c.write_text(unit);exe=t/'test'
     subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-g','-fsanitize=address,undefined',

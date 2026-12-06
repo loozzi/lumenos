@@ -20,6 +20,8 @@ with tempfile.TemporaryDirectory() as d:
 #define TTF_FONT_MAX 128
 #define TTF_FONT_NAME_MAX 64
 #define TTF_FONT_PATH_MAX 160
+#define TTF_FONT_BUILTIN "builtin"
+#define TTF_FONT_BITTER_REGULAR "/builtin/Bitter-Regular.ttf"
 #define MALLOC_CAP_SPIRAM 1
 #define MALLOC_CAP_8BIT 2
 #define heap_caps_calloc(n,b,c) calloc(n,b)
@@ -44,9 +46,10 @@ int main(int argc,char**argv){assert(argc==3);k_font_dirs[0]=argv[1];k_font_dirs
  char a[240],b[240];memset(a,'a',210);strcpy(a+210,"-first.ttf");memcpy(b,a,210);strcpy(b+210,"-second.ttf");
  put(user,a,"long-first-font-bytes");put(user,b,"long-second-font-bytes");
  char collision[160];assert(font_filename_make(a,collision,160-strlen(user)-1-5,true));put(user,collision,"existing-file-never-overwritten");
- assert(ttf_font_scan()==10&&ttf_font_count()==10);
+ assert(ttf_font_scan()==11&&ttf_font_count()==11);
  bool first=false,second=false,otf=false,hidden=false,untouched=false;
- for(int i=0;i<10;++i){const ttf_font_item_t*it=ttf_font_item(i);assert(it&&strlen(it->path)<160);assert(font_filename_supported(it->path));
+ int builtin=0;for(int i=0;i<11;++i){const ttf_font_item_t*it=ttf_font_item(i);assert(it&&strlen(it->path)<160);
+  if(!strcmp(it->path,TTF_FONT_BITTER_REGULAR)){++builtin;continue;}assert(font_filename_supported(it->path));
   for(int j=0;j<i;++j){assert(strcasecmp(it->path,ttf_font_item(j)->path));assert(strcasecmp(it->name,ttf_font_item(j)->name));}
   for(size_t n=0;n<strlen(it->name);){size_t k=font_filename_codepoint((const unsigned char*)it->name+n,strlen(it->name)-n);assert(k);n+=k;}
   FILE*f=fopen(it->path,"rb");assert(f);char bytes[64]={0};fread(bytes,1,sizeof(bytes)-1,f);fclose(f);
@@ -54,7 +57,7 @@ int main(int argc,char**argv){assert(argc==3);k_font_dirs[0]=argv[1];k_font_dirs
   if(!strcmp(bytes,"existing-file-never-overwritten"))untouched=true;
   if(strstr(it->path,".OTF"))otf=true;if(strstr(it->path,"/.hidden.ttf"))hidden=true;
  }
- assert(first&&second&&otf&&hidden&&untouched);assert(ttf_font_scan()==10);
+ assert(builtin==1&&first&&second&&otf&&hidden&&untouched);assert(ttf_font_scan()==11);
  const char *uploads[]={"a:b?c*.ttf","特殊符号📚名称.ttf","../font.otf","font .ttf",".ttf","font.ttf.txt","font.woff","font.ttf ","a%z.ttf","无后缀","a/b\\c.otf"};
  char encoded[1024],safe[121];
  for(unsigned i=0;i<sizeof(uploads)/sizeof(*uploads);++i){encode(uploads[i],encoded);bool expected=font_filename_supported(uploads[i]);
@@ -65,7 +68,7 @@ int main(int argc,char**argv){assert(argc==3);k_font_dirs[0]=argv[1];k_font_dirs
  const char *bad="bad\xff-name.ttf";encode(bad,encoded);assert(decode_font_name(encoded,safe,sizeof(safe)));assert(!strchr(safe,(char)0xff));
  char utf[256]={0};for(int i=0;i<70;++i)strcat(utf,"字");strcat(utf,".ttf");encode(utf,encoded);
  for(size_t cap=20;cap<=121;++cap){assert(decode_font_name(encoded,safe,cap)&&strlen(safe)<cap);for(size_t i=0;i<strlen(safe);){size_t k=font_filename_codepoint((unsigned char*)safe+i,strlen(safe)-i);assert(k);i+=k;}}
- free(s_catalog);puts("PASS: real .ttf/.otf catalogue; hidden/AppleDouble distinction, same-label paths, 220-byte name normalization with exact font bytes, stable128 bound; upload invalid symbols/UTF8/encoded traversal bounded safely and unsupported extensions ignored");
+ free(s_catalog);puts("PASS: builtin Bitter plus real .ttf/.otf catalogue; hidden/AppleDouble distinction, same-label paths, 220-byte name normalization with exact font bytes, stable128 bound; upload invalid symbols/UTF8/encoded traversal bounded safely and unsupported extensions ignored");
 }
 '''
  (p/'test.c').write_text(unit);(p/'assets').mkdir();(p/'fonts').mkdir()

@@ -129,7 +129,7 @@ note_prefix = r'''
 #define RTC_NOINIT_ATTR
 #define CRASH_NOTE_DETAIL_SIZE 160
 #define ESP_LOGE(tag, ...) ((void)(tag))
-typedef struct { unsigned long ra; } RvExcFrame;
+typedef struct { unsigned long ra, sp, mcause, mtval; } RvExcFrame;
 typedef struct {
     int core, exception;
     const char *reason, *description;
@@ -145,7 +145,7 @@ note_test = r'''
 int main(void) {
     s_note.magic = UINT32_C(0x434e4f54); // Historical record held a flash pointer.
     assert(!crash_note_valid() && !crash_note_text() && !crash_note_detail());
-    RvExcFrame frame = {.ra = 0x2f012346};
+    RvExcFrame frame = {.ra = 0x2f012346, .sp = 0x4ff3a010, .mcause = 5, .mtval = 0x10};
     panic_info_t info = {.core=0,.exception=PANIC_EXCEPTION_FAULT,
         .description="Exception was unhandled.",.addr=(void *)0x2f017884,.frame=&frame};
     char abort_message[240];
@@ -157,16 +157,16 @@ int main(void) {
     __wrap_esp_panic_handler(&info);
     memset(abort_message, 0, sizeof(abort_message));
     assert(forwarded==1 && crash_note_valid());
-    assert(strstr(crash_note_text(),"pc=0x2f017884 exc=3 core=0 ra=0x2f012346"));
+    assert(strstr(crash_note_text(),"pc=0x2f017884 exc=3 core=0 ra=0x2f012346 sp=0x4ff3a010 mcause=0x00000005 mtval=0x00000010"));
     assert(strncmp(crash_note_detail(),"assert failed: ",15)==0);
     assert(strlen(crash_note_detail())==CRASH_NOTE_DETAIL_SIZE-1);
     g_panic_abort=false;
     info.frame=NULL;
     info.reason="Load access fault";
     __wrap_esp_panic_handler(&info);
-    assert(forwarded==2 && strstr(crash_note_text(),"exc=4 core=0 ra=0x00000000"));
+    assert(forwarded==2 && strstr(crash_note_text(),"exc=4 core=0 ra=0x00000000 sp=0x00000000 mcause=0x00000000"));
     assert(strcmp(crash_note_detail(),"Load access fault")==0);
-    puts("PASS: panic wrapper retains bounded abort detail and RISC-V return address without keeping stale pointers");
+    puts("PASS: panic wrapper retains bounded abort detail and RISC-V ra/sp/mcause/mtval without keeping stale pointers");
 }
 '''
 with tempfile.TemporaryDirectory() as d:

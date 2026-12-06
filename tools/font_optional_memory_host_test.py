@@ -48,6 +48,8 @@ unit+=r'''
 typedef int esp_err_t;
 static unsigned load_calls,fail_loads;
 static void ttf_font_slots_init(void){}
+static unsigned family_closes;
+static void close_system_family(void){++family_closes;}
 static int slot_lend(int i){int keep=s_cur_index;slot_restore(i);return keep;}
 static int open_path_here(const char *path){(void)path;++load_calls;if(fail_loads){--fail_loads;return ESP_ERR_NO_MEM;}return ESP_OK;}
 '''
@@ -68,7 +70,7 @@ int main(void){
  read_ok=false;assert(!map(0,4096)&&!s_slots[0].glyf&&mapped_table_bytes()==0);read_ok=true;
  alloc_ok=false;assert(!map(0,4096)&&mapped_table_bytes()==0);
  unsigned old=clears;slot_restore(2);fail_loads=1;assert(ttf_font_open("chosen.ttf")==ESP_OK&&load_calls==2&&clears==old+1&&s_cur_index==2);
- load_calls=0;fail_loads=3;old=clears;assert(ttf_font_open("chosen.ttf")==ESP_ERR_NO_MEM&&load_calls==2&&clears==old+1&&s_cur_index==2);
+ load_calls=0;fail_loads=3;old=clears;assert(ttf_font_open("chosen.ttf")==ESP_ERR_NO_MEM&&load_calls==2&&clears==old+1&&s_cur_index==2&&family_closes==2);
  puts("PASS: actual table maps share2MiB, reject pressure/fragmentation, roll back IO/allocation failures; reclamation preserves every face and the active slot");
 }
 '''
