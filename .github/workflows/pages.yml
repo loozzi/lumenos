@@ -28,26 +28,14 @@ jobs:
         with:
           ref: gh-pages
           path: public
-      - name: Publish the allowlisted files, retaining historical releases
+      # User 2026-12-08 (option A): the site exceeded the 1 GB Pages limit. Rebuild it from an
+      # allowlist (current + previous Full, frozen Love Book current + previous) instead of
+      # accumulating every release; older versions stay in releases/ (raw) and GitHub Releases.
+      - name: Rebuild the allowlisted site
         shell: bash
         run: |
-          cp -R source/web/. public/
-          mkdir -p public/releases
-          cp -R source/releases/. public/releases/
-          for name in dpReader_metalio47_firmware.bin dpReader_metalio47_full.bin metalio-s31-update.json SHA256SUMS.txt; do
-            if [ -f "source/releases/$name" ]; then
-              cp "source/releases/$name" "public/$name"
-            else
-              rm -f "public/$name"
-              rm -f "public/releases/$name"
-            fi
-          done
-          for name in dpReader_metalio47_firmware.bin dpReader_metalio47_full.bin; do
-            if [ ! -f "source/releases/love-book/$name" ]; then
-              rm -f "public/releases/love-book/$name"
-            fi
-          done
-          touch public/.nojekyll
+          find public -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          python3 source/tools/pages_site.py source public
           cd public
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

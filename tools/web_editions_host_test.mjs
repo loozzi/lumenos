@@ -34,8 +34,9 @@ await vm.runInContext('fetchLatestRelease()',context);
 assert.equal(vm.runInContext('selectedReleaseFolder()',context),'releases/love-book');
 assert.equal(get('release-tf-download').href,'./releases/love-book/dpReader_metalio47_firmware.bin');
 assert.equal(vm.runInContext('editionReady',context),true);
-assert.equal(get('release-version').options[1].value,'1.4.5-love-vn');
-assert.equal(get('release-version').options[2].value,'1.4.4-love-vn');
+// Pages giữ bản hiện tại và bản trước (phương án A, 2026-12-08). / Pages keeps current and previous only.
+assert.equal(get('release-version').options[1].value,'1.5.11-love'); // previous_version của feed. / The feed's previous_version.
+assert.equal(get('release-version').options.length,2);
 assert.equal(get('release-installer-download').href,'./releases/love-book/dpReader-metalio47-1.5.12-love-USB.zip');
 assert.equal(get('flash-modes').hidden,false);
 get('release-version').value='1.4.2-love-vn';get('release-version').handlers.change();

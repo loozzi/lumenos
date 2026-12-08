@@ -79,6 +79,9 @@ Detailed commit, release and Web Flasher steps for dpReader Metalio 4.7 live in 
 - **提交与标签 / Commit & tag**: commit changes, tag `vX.Y.Z-vn`, push `main` and tag `vX.Y.Z-vn` to `origin`.
 - **发布 / Publish**: Run `python3 tools/publish_release.py` or trigger `.github/workflows/release.yml`. Web Flasher auto-deploys via `.github/workflows/pages.yml`.
 
+Ngày 2026-12-08, người dùng duyệt phương án A cho Pages vì site đã vượt giới hạn 1 GB. Pages chỉ phục vụ bản Full hiện tại cùng thư mục bản trước (`previous_version`), feed Love Book 1.5.18-love cùng bản trước của nó, và web/. Cây site được dựng lại từ danh sách cho phép bằng `tools/pages_site.py` (test: `tools/pages_site_host_test.py`), không cộng dồn mọi bản. Các bản cũ hơn vẫn nằm trong `releases/` của repo (raw) và trên GitHub Releases. Web Flash chỉ chọn được bản hiện tại hoặc bản trước, kèm liên kết tới các bản cũ. Không thêm lại thư mục cũ vào Pages.
+User decision 2026-12-08 (option A, the site exceeded the 1 GB Pages limit): Pages serves only web/, the current Full release plus its `previous_version` folder, and the frozen Love Book feed plus its previous folder, rebuilt from the allowlist in `tools/pages_site.py` (test `tools/pages_site_host_test.py`) instead of accumulating releases. Older versions remain in the repository's `releases/` (raw) and on GitHub Releases; Web Flash offers current/previous plus links to them. Do not re-add older folders to Pages.
+
 ## Cấu trúc mã nguồn
 
 用户2026-10-21明确指定GitHub Pages为默认OTA清单及应用来源，rc97真机已下载并校验原rc98成功。新固件优先GitHub清单、官网清单备用；原已发布rc97/98仍依照其原内置顺序请求。官网网页刷机独立保持，正式Bin及历史包继续归档GitHub Release；旧OTA不能直接使用会重定向的Release附件URL。保留双槽、HTTPS与完整SHA校验；不得因官网证书问题重现而自动改回官网应用地址，也不得外推为任意镜像或关闭TLS校验。后续更改默认来源先获得用户指示并验证旧信任库与实际下载。
