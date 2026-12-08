@@ -4,7 +4,7 @@
 from pathlib import Path
 import subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
-unit=(root/'tools/keyboard_refresh_host_test.c').read_text().split('int main(void)')[0]
+unit=(root/'tools/keyboard_refresh_host_test.c').read_text().split('/* refresh-only')[0]
 unit=unit.replace('#include "../main/ui/ui_keyboard.c"','#include "'+str(root/'main/ui/ui_keyboard.c')+'"').replace('#define HEIGHT 1102','#define HEIGHT 1216').replace('560','UI_SYSTEM_KEYBOARD_TOP')
 unit+=r'''
 bool app_settings_keyboard_abc(void){return false;}

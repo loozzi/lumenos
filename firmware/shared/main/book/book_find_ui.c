@@ -41,6 +41,7 @@ static const EpdRect k_next = {468, 1124, 180, 72};
 
 typedef struct {
     uint32_t chapter, offset;
+    uint16_t length;                  // 匹配在正文中的字节数 / Match bytes in the chapter text
     uint16_t mark0, mark1;
     char title[64];
     char snippet[256];
@@ -56,7 +57,7 @@ typedef struct {
     size_t count;
     int page;
     uint32_t jump_chapter;
-    size_t jump_offset;
+    size_t jump_offset, jump_length;
     char recent[FIND_RECENT][FIND_TEXT_MAX];
     bool recent_loaded;
     char message[96];
@@ -177,10 +178,11 @@ void book_find_reset(void) {
     s->recent_loaded = loaded;
 }
 
-bool book_find_take_jump(uint32_t *chapter, size_t *offset) {
+bool book_find_take_jump(uint32_t *chapter, size_t *offset, size_t *length) {
     if (!s || !s->jump_pending) return false;
     s->jump_pending = false;
     *chapter = s->jump_chapter; *offset = s->jump_offset;
+    if (length) *length = s->jump_length;
     return true;
 }
 
@@ -192,6 +194,7 @@ static bool collect(size_t offset, size_t length, void *user) {
     if (s->count >= FIND_MAX_HITS) { s->truncated = true; return false; }
     find_hit_t *h = &s->hits[s->count++];
     h->chapter = c->chapter; h->offset = (uint32_t)offset;
+    h->length = (uint16_t)(length < UINT16_MAX ? length : UINT16_MAX);
     snprintf(h->title, sizeof(h->title), "%s", c->title);
     size_t m0, m1;
     book_find_snippet(c->text, c->len, offset, length, 30, h->snippet, sizeof(h->snippet), &m0, &m1);
@@ -396,6 +399,7 @@ static app_redraw_t tap(uint8_t *fb, int x, int y, EpdRect *area, bool *fast) {
         if (!hit(row_rect(row), x, y)) continue;
         s->jump_chapter = s->hits[i].chapter;
         s->jump_offset = s->hits[i].offset;
+        s->jump_length = s->hits[i].length;
         s->jump_pending = true;
         book_find_close();
         return APP_REDRAW_PAGE;

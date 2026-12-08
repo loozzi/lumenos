@@ -1,3 +1,10 @@
+## LumenOS 1.8.1 · Phát hành chính thức · 2026-12-08 (chỉ Full)
+
+- **Đánh dấu chữ tìm được:** bấm một kết quả trong "Tìm trong sách" thì trang đọc gạch chân đậm đúng chữ vừa tìm (cả khi tìm không dấu, TXT hay EPUB, đọc dọc hay ngang). Gạch chân mất khi bấm quay lại vị trí cũ, mở trang tìm mới, sang chương khác hoặc mở sách khác.
+- Kiểm thử: test mới cho đánh dấu kết quả tìm; viết lại test vẽ bàn phím cho bàn phím Telex/ABC hiện tại (bỏ phần bộ gõ tiếng Trung đã gỡ) và test phím âm lượng khi đọc. Danh sách test loại trừ bớt 2 mục.
+- **Web Flash gọn hơn:** trang nạp chỉ còn bản mới nhất và bản trước; bản cũ hơn tải ở GitHub Releases. Nhờ vậy trang Web Flash cập nhật lại được (trước đó dừng ở 1.6.7 vì quá dung lượng).
+- Chưa thử trên thiết bị. Love Book giữ nguyên 1.5.18-love.
+
 ## LumenOS 1.8.0 · Phát hành chính thức · 2026-12-06 (chỉ Full)
 
 - **Trò chơi Dò mìn:** có trong mục Ứng dụng, chơi ở ba mức: Dễ (9×10, 12 mìn), Trung bình (12×14, 28 mìn) và Khó (14×16, 44 mìn). Ô mở đầu tiên và các ô quanh nó không bao giờ có mìn. Chạm để mở ô, giữ lâu để cắm cờ. Bật nút "Cắm cờ" (hoặc bấm phím phải) để đổi vai trò hai thao tác. Chạm vào số đã mở khi đã cắm đủ cờ quanh nó thì máy tự mở các ô còn lại. Thua thì máy hiện hết mìn và gạch chéo các cờ cắm sai. Ván đang chơi được lưu như Sudoku.

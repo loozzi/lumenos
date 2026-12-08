@@ -197,17 +197,11 @@ function snapshotReleaseOptions() {
   return Array.from(releaseVersionSelect?.options || [], option => ({value: option.value, text: option.textContent}));
 }
 releaseOptions.set(previousEdition, snapshotReleaseOptions());
+// 中文：Pages 只保留当前版与上一版（用户2026-12-08方案A），更早版本见 GitHub。
+// English: Pages keeps only the current and previous versions (user option A, 2026-12-08); older ones live on GitHub.
 releaseOptions.set("love-book", [
   {value: "", text: "Mới nhất"},
-  {value: "1.5.9-love", text: "1.5.9-love — bản chính thức trước"},
-  {value: "1.5.6-love", text: "1.5.6-love"},
-  {value: "1.5.5-love", text: "1.5.5-love"},
-  {value: "1.5.3-love", text: "1.5.3-love"},
-  {value: "1.5.1-love", text: "1.5.1-love"},
-  {value: "1.4.5-love-vn", text: "1.4.5-love-vn"},
-  {value: "1.4.4-love-vn", text: "1.4.4-love-vn"},
-  {value: "1.4.3-love-vn", text: "1.4.3-love-vn"},
-  {value: "1.4.2-love-vn", text: "1.4.2-love-vn"},
+  {value: "1.5.17-love", text: "1.5.17-love — bản chính thức trước"},
 ]);
 function releaseSelectionChanged() {
   syncInstallationGuide();

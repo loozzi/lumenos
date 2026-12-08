@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
- * 中文：实际输入法的增量绘制须与完整绘制相同，且推屏范围包住所有变化像素。
- * English: Actual incremental keyboard paint must equal a fresh render and contain every changed pixel.
+ * 中文：实际 QWERTY/Telex 键盘的增量绘制须与完整绘制相同，且推屏范围包住所有变化像素。
+ * English: Actual QWERTY/Telex keyboard incremental paint must equal a fresh render and contain every
+ * changed pixel.
  */
 #include "../main/ui/ui_keyboard.c"
 #include <assert.h>
@@ -46,7 +47,8 @@ static void repaint(bool force){
   if(fb[y*WIDTH+x]!=reference[y*WIDTH+x]){fprintf(stderr,"stale input pixel at %d,%d: %u vs %u\n",x,y,fb[y*WIDTH+x],reference[y*WIDTH+x]);abort();}
   if(fb[y*WIDTH+x]!=previous[y*WIDTH+x])assert(ui_rect_hit(update.area,x,y));
  }
- if(update.area.width)updates++;if(update.layout)layouts++;
+ if(update.area.width)updates++;
+ if(update.layout)layouts++;
  last_update=update;
  if(update.settle){
   assert(!update.field&&!update.layout&&update.area.x==24&&update.area.y==612&&update.area.width==636&&update.area.height==114);
@@ -55,6 +57,16 @@ static void repaint(bool force){
 }
 static void key(int x,int y){ui_keyboard_result_t result=ui_keyboard_tap(x,y,560,1000+(int64_t)updates*100);if(result==UI_KEYBOARD_CHANGED)repaint(false);}
 static void begin(bool ascii){value[0]=0;ui_text_edit_init(&edit,value,sizeof(value));ui_keyboard_begin(&edit,ascii);fresh(fb);}
+/* refresh-only: system_keyboard_bounds_host_test.py reuses everything above. */
+static bool abc_setting; static unsigned abc_saves;
+bool app_settings_keyboard_abc(void){return abc_setting;}
+bool app_settings_set_keyboard_abc(bool abc){abc_setting=abc;++abc_saves;return true;}
+static const char *rows[]={"qwertyuiop","asdfghjkl","zxcvbnm"};
+static void letter(char c){
+ for(int r=0;r<3;r++){const char *p=strchr(rows[r],c);if(!p)continue;int left=!r?24:r==1?55:117;key(left+(int)(p-rows[r])*64+28,740+r*78+34);return;}
+ assert(!"letter");
+}
+static void type(const char *t){for(;*t;t++){if(*t==' ')key(300,1020);else letter(*t);}}
 int main(void){
  fb=malloc(BYTES);reference=malloc(BYTES);previous=malloc(BYTES);assert(fb&&reference&&previous);
  begin(true);
@@ -80,89 +92,52 @@ int main(void){
  begin(true);
  for(int i=0;i<70;i++)key(26+(i%10)*64,742);
  assert(strlen(value)==70);
- for(int i=0;i<65;i++)key(600,900);
- unsigned before=text_calls;key(28,742);assert(text_calls-before<70); // 含对照完整绘制。/ Includes the reference full paint.
- key(50,900);key(26,742);key(26,1000);key(90,750);key(140,1000);key(140,1000);key(100,750);key(30,1000);
+ for(int i=0;i<65;i++)key(600,930);
+ assert(strlen(value)==5);
+ unsigned before=text_calls;key(28,742);assert(text_calls-before<120); // 含对照完整绘制。/ Includes the reference full paint.
+ // 数字页、符号两页、返回字母，换页不留旧键。/ Digits, both symbol pages and back to letters leave no stale keys.
+ key(60,1020);assert(s_panel==1&&last_update.layout);key(26,742);assert(value[strlen(value)-1]=='1');
+ key(170,1020);assert(s_panel==2);key(170,1020);assert(s_panel==3);key(26,742);
+ key(60,1020);assert(s_panel==0);key(60,1020);assert(s_panel==1);
+ // 符号页的“Xóa”清空整段，⌫ 只删一个字。/ The panel “Xóa” clears everything; ⌫ removes one character.
+ key(620,930);size_t left=strlen(value);key(560,930);assert(!value[0]&&left);key(60,1020);
  assert(ui_text_input_tap(&edit,field,28,false,NULL,550,285));repaint(true);
- begin(false);
- const char *digits="64426";for(const char *p=digits;*p;p++){int i=*p-'1';key(120+(i%3)*150,742+(i/3)*78);}
- if(ui_keyboard_page(1))repaint(false);if(ui_keyboard_page(-1))repaint(false);
- key(88,685);key(220,580);key(26,742);key(600,900);key(30,580);
- key(580,820);key(590,900);key(480,1000);key(480,1000);
- // 九宫格到英文全键盘、数字页返回和拒绝英文九宫格，都不能留下旧按键。
- // T9/QWERTY language switches and numeric return must leave no stale keys or enable English T9.
- key(220,580);key(480,1000);assert(!s_chinese&&!s_nine);key(26,742);
- key(30,580);assert(s_chinese&&s_nine);key(480,1000);assert(s_chinese&&s_nine);
- key(30,1000);key(26,742);key(30,580);assert(!s_panel&&s_nine&&s_chinese);
- key(420,820);key(580,820);key(590,900);
- begin(false);const char *code="64426";for(const char *p=code;*p;p++){int i=*p-'1';key(120+(i%3)*150,742+(i/3)*78);}
- ui_keyboard_hold_start(590,770,560,0);
- unsigned before_hold=haptic_requests;
- for(int i=0;i<5;i++){assert(ui_keyboard_hold_tick(true,590,770,500+i*120)==UI_KEYBOARD_CHANGED);unsigned old_layouts=layouts;repaint(false);assert(layouts==old_layouts);}
- assert(haptic_requests==before_hold+5);
- assert(ui_keyboard_hold_tick(false,590,770,1100)==UI_KEYBOARD_NONE);
+ // 密码框固定 ABC：TELEX 键无效且不写设置。/ Password fields stay ABC: the TELEX key is inert and never saves.
+ unsigned saves=abc_saves;ui_keyboard_tap(60,580,560,0);assert(abc_saves==saves&&!s_telex);
+ type("vieetj");assert(!strcmp(value,"vieetj"));
+ // 普通输入默认 Telex：组字替换整个单词，增量绘制仍与完整绘制一致。
+ // Normal input defaults to Telex: composing replaces the word and incremental paint still matches.
+ abc_setting=false;begin(false);assert(s_telex);
+ type("vieetj nam");assert(!strcmp(value,"việt nam"));
+ // 中途光标：在第一个词后补声调，再退格到词中继续组字。/ Mid-text caret: add a tone after the first word, then backspace and keep composing.
+ strcpy(value,"tieng viet");ui_text_edit_place(&edit,5);fresh(fb);
+ type("s");assert(!strcmp(value,"tiéng viet"));
+ key(600,930);assert(!strcmp(value,"tién viet"));type("g");assert(!strcmp(value,"tiéng viet"));
+ // 切到 ABC 会保存设置并重画布局，之后不再组字。/ Switching to ABC saves, repaints the layout and stops composing.
+ saves=abc_saves;key(60,580);assert(!s_telex&&abc_setting&&abc_saves==saves+1&&last_update.layout);
+ ui_text_edit_place(&edit,strlen(value));type(" aa");assert(!strcmp(value,"tiéng viet aa"));
+ key(60,580);assert(s_telex&&!abc_setting);
+ // 按住 ⌫ 连删：每步都有反馈，不切布局。/ Held backspace repeats with feedback and no layout switch.
  begin(true);for(int i=0;i<6;i++)key(26+i*64,742);
  ui_keyboard_hold_start(610,930,560,0);
- for(int i=0;i<6;i++){assert(ui_keyboard_hold_tick(true,610,930,500+i*120)==UI_KEYBOARD_CHANGED);unsigned old_layouts=layouts;repaint(false);assert(layouts==old_layouts);}
+ unsigned before_hold=haptic_requests;
+ for(int i=0;i<6;i++){assert(ui_keyboard_hold_tick(true,610,930,500+i*120)==UI_KEYBOARD_CHANGED);old_layouts=layouts;repaint(false);assert(layouts==old_layouts);}
+ assert(haptic_requests==before_hold+6&&!value[0]);
+ assert(ui_keyboard_hold_tick(true,610,930,1300)==UI_KEYBOARD_NONE); // 空了就停。/ Stops once empty.
  // 按住连删期间保持反馈，不切布局；最后松开只还原删除键。
  // Held-repeat keeps feedback; releasing restores only backspace without a layout update.
  begin(true);strcpy(value,"abcde");ui_text_edit_place(&edit,5);fresh(fb);
  assert(ui_keyboard_press(610,930,560,0));repaint(false);
  for(int i=0;i<3;i++){assert(ui_keyboard_hold_tick(true,610,930,500+i*120)==UI_KEYBOARD_CHANGED);repaint(false);}
+ assert(ui_keyboard_hold_tick(true,700,930,900)==UI_KEYBOARD_NONE); // 滑出取消。/ Sliding off cancels.
  assert(ui_keyboard_release());repaint(false);assert(!strcmp(value,"ab"));
- begin(false);strcpy(s_raw,"744");refresh();fresh(fb);
- const char *choices[4];bool more;syllables(choices,&more);
- if(more){key(50,930);repaint(false);assert(s_syllable_offset==3);}
- begin(false);s_nine=false;strcpy(s_raw,"shi");refresh();fresh(fb);
- for(int i=0;i<9;i++){assert(ui_keyboard_page(1));repaint(false);}
- for(int i=0;i<9;i++){assert(ui_keyboard_page(-1));repaint(false);}
- assert(!s_page&&!s_window);
- // 只移动光标不应重画键盘；候选翻页应只有词栏。/ Caret movement leaves keys alone; candidate paging paints the word strip only.
+ // 只移动光标不应重画键盘。/ Caret movement leaves the keys alone.
  assert(ui_text_input_tap(&edit,field,28,false,NULL,550,285));
  ui_keyboard_update_t update=ui_keyboard_update(fb,560,field,28,false,NULL,true);
  assert(update.field&&!update.layout&&update.area.y==field.y&&update.area.height==field.height);
- // 候选变化累计后暂停才整理；不触发光标、普通英文或未松手的连打刷新。
- // Accumulated candidate changes settle only after a pause, never on caret moves, English input or held touches.
- begin(false);const char *burst="644264";
- for(int i=0;i<5;i++){int n=burst[i]-'1';key(120+n%3*150,742+n/3*78);assert(!last_update.settle);}
- assert(ui_keyboard_idle_tick(false,0)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,10000)==UI_KEYBOARD_NONE);
- int n=burst[5]-'1';key(120+n%3*150,742+n/3*78);assert(!last_update.settle);
- assert(ui_keyboard_idle_tick(true,10000)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,10001)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,10700)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,10701)==UI_KEYBOARD_CHANGED);repaint(false);
- assert(last_update.settle&&settles==1);
- for(int i=0;i<100;i++)assert(ui_keyboard_idle_tick(false,11000+i*1000)==UI_KEYBOARD_NONE);
- // 候选翻页也计数；触摸、时间回退和新布局取消旧停顿，不补刷多次。
- // Paging counts too; touches, clock rollback and layout switches cancel stale pauses without catch-up.
- begin(false);s_nine=false;strcpy(s_raw,"shi");refresh();fresh(fb);
- for(int i=0;i<6;i++){assert(ui_keyboard_page(1));repaint(false);assert(!last_update.settle);}
- assert(ui_keyboard_idle_tick(false,100)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(true,799)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,800)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,1499)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,500)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,1199)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_idle_tick(false,1200)==UI_KEYBOARD_CHANGED);repaint(false);assert(last_update.settle&&settles==2);
- for(int i=0;i<6;i++){assert(ui_keyboard_page(-1));repaint(false);}
- assert(ui_keyboard_press(26,742,560,0));repaint(false);
- assert(ui_keyboard_idle_tick(false,4000)==UI_KEYBOARD_NONE);
- assert(ui_keyboard_release());repaint(false);
- assert(ui_keyboard_idle_tick(false,4100)==UI_KEYBOARD_NONE);
- key(50,900);assert(last_update.layout);
- assert(ui_keyboard_idle_tick(false,10000)==UI_KEYBOARD_NONE);
- begin(true);for(int i=0;i<20;i++)key(26,742);
- assert(ui_keyboard_idle_tick(false,0)==UI_KEYBOARD_NONE&&ui_keyboard_idle_tick(false,10000)==UI_KEYBOARD_NONE);
- begin(false);s_nine=false;strcpy(s_raw,"shi");refresh();fresh(fb);
- for(int i=0;i<6;i++){assert(ui_keyboard_page(1));repaint(false);}
- assert(ui_keyboard_idle_tick(false,0)==UI_KEYBOARD_NONE&&ui_keyboard_idle_tick(false,700)==UI_KEYBOARD_CHANGED);
- // 输入框与整理合并时不得把整个联合区域当作全像素词栏。
- // A coalesced field repaint must never upgrade the entire union to a full-pixel word-strip settle.
- repaint(true);assert(!last_update.settle&&last_update.field);
- assert(ui_keyboard_idle_tick(false,800)==UI_KEYBOARD_NONE&&ui_keyboard_idle_tick(false,1500)==UI_KEYBOARD_CHANGED);
- repaint(false);assert(last_update.settle&&settles==3);
- ui_keyboard_end();ui_ime_release();free(fb);free(reference);free(previous);
- assert(ui_keyboard_idle_tick(false,100000)==UI_KEYBOARD_NONE);
- printf("keyboard incremental paint: PASS (%u updates, %u layout switches, %u bounded idle settles; pixel-equivalent, no stale keys/candidates)\n",updates,layouts,settles);
+ // 已无候选栏：空闲不整理，也不翻页。/ No candidate strip any more: idle never settles and paging is inert.
+ assert(ui_keyboard_idle_tick(false,0)==UI_KEYBOARD_NONE&&ui_keyboard_idle_tick(false,100000)==UI_KEYBOARD_NONE);
+ assert(!ui_keyboard_page(1)&&!ui_keyboard_page(-1)&&!ui_keyboard_pending()&&settles==0);
+ ui_keyboard_end();free(fb);free(reference);free(previous);
+ printf("keyboard incremental paint: PASS (%u updates, %u layout switches; pixel-equivalent, no stale keys)\n",updates,layouts);
 }

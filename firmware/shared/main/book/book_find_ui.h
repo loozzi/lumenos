@@ -29,5 +29,6 @@ app_redraw_t book_find_key(int key);
 /// 音量键翻结果页。/ Volume keys page through results.
 app_redraw_t book_find_volume(int direction);
 app_redraw_t book_find_tick(app_ctx_t *ctx, EpdRect *area, bool *fast);
-/// 结果被点中：取走章与正文偏移。/ A result was chosen: take its chapter and text offset.
-bool book_find_take_jump(uint32_t *chapter, size_t *offset);
+/// 结果被点中：取走章、正文偏移与匹配字节数（length 可为 NULL）。
+/// A result was chosen: take its chapter, text offset and match bytes (length may be NULL).
+bool book_find_take_jump(uint32_t *chapter, size_t *offset, size_t *length);

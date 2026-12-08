@@ -170,10 +170,6 @@
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: :36:8: error: ‘s_reader_resume_pending’ undeclared (first use in this function); did you mean ‘s_reader_turn_pending’?"
     },
-    "metalio_volume_reader_host_test.py": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: :55:8: error: ‘s_reader_choice’ undeclared (first use in this function); did you mean ‘s_reader_slider’?"
-    },
     "online_font_store_host_test.py": {
       "category": "env",
       "reason": "Shim psa/crypto.h dùng CommonCrypto của macOS; máy Linux này không có libssl-dev để thay"
@@ -209,10 +205,6 @@
     "run_image_animation_tests.sh": {
       "category": "stale",
       "reason": "Fixture cũ so với mã hiện tại: AssertionError"
-    },
-    "run_text_input_host_tests.sh": {
-      "category": "stale",
-      "reason": "Fixture cũ so với mã hiện tại: tools/keyboard_host_test.c:23:39: error: ‘s_nine’ undeclared (first use in this function)"
     },
     "run_wifi_qr_host_test.sh": {
       "category": "env",
