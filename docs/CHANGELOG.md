@@ -1,7 +1,8 @@
-## LumenOS 1.8.1 · Bản thử cục bộ · 2026-12-08 (chỉ Full)
+## LumenOS 1.8.1 · Phát hành chính thức · 2026-12-08 (chỉ Full)
 
 - **Đánh dấu chữ tìm được:** bấm một kết quả trong "Tìm trong sách" thì trang đọc gạch chân đậm đúng chữ vừa tìm (cả khi tìm không dấu, TXT hay EPUB, đọc dọc hay ngang). Gạch chân mất khi bấm quay lại vị trí cũ, mở trang tìm mới, sang chương khác hoặc mở sách khác.
 - Kiểm thử: test mới cho đánh dấu kết quả tìm; viết lại test vẽ bàn phím cho bàn phím Telex/ABC hiện tại (bỏ phần bộ gõ tiếng Trung đã gỡ) và test phím âm lượng khi đọc. Danh sách test loại trừ bớt 2 mục.
+- **Web Flash gọn hơn:** trang nạp chỉ còn bản mới nhất và bản trước; bản cũ hơn tải ở GitHub Releases. Nhờ vậy trang Web Flash cập nhật lại được (trước đó dừng ở 1.6.7 vì quá dung lượng).
 - Chưa thử trên thiết bị. Love Book giữ nguyên 1.5.18-love.
 
 ## LumenOS 1.8.0 · Phát hành chính thức · 2026-12-06 (chỉ Full)

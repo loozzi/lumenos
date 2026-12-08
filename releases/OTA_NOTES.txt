@@ -1,1 +1,1 @@
-LumenOS 1.8.0: Trò chơi Dò mìn ba mức Dễ/Trung bình/Khó (ô mở đầu luôn an toàn, giữ lâu để cắm cờ); bảng Kỷ lục cho Sudoku và Dò mìn; mục Ứng dụng tự chia trang.
+LumenOS 1.8.1: Bấm kết quả trong Tìm trong sách thì trang đọc gạch chân đúng chữ tìm được (có/không dấu, TXT/EPUB, dọc/ngang); gạch chân mất khi quay lại, tìm mới hoặc đổi chương/sách.
