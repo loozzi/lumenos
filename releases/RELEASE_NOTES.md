@@ -1,10 +1,9 @@
-## LumenOS 1.8.0 cho Metalio E-Ink 4 Plus (ESP32-S31)
+## LumenOS 1.8.1 cho Metalio E-Ink 4 Plus (ESP32-S31)
 
-- **Dò mìn:** trò chơi mới trong mục Ứng dụng, ba mức Dễ (9×10, 12 mìn), Trung bình (12×14, 28 mìn), Khó (14×16, 44 mìn). Ô mở đầu tiên luôn an toàn. Chạm để mở, giữ lâu để cắm cờ; nút "Cắm cờ" hoặc phím phải đổi vai trò. Chạm số đã đủ cờ để mở nhanh. Ván đang chơi được lưu.
-- **Kỷ lục:** màn chọn ván của Sudoku và Dò mìn hiện số ván thắng và thời gian nhanh nhất cho từng mức; lập kỷ lục mới thì máy báo.
-- **Mục Ứng dụng** tự chia trang khi có hơn 9 ứng dụng.
+- **Đánh dấu chữ tìm được:** bấm một kết quả trong "Tìm trong sách" thì trang đọc gạch chân đậm đúng chữ vừa tìm, cả khi tìm không dấu, sách TXT hay EPUB, đọc dọc hay ngang. Gạch chân mất khi bấm quay lại vị trí cũ, mở trang tìm mới, sang chương khác hoặc mở sách khác.
+- **Web Flash gọn hơn:** trang nạp chỉ còn bản mới nhất và bản trước; các bản cũ hơn tải ở [GitHub Releases](https://github.com/loozzi/lumenos/releases).
 
-Bản này chỉ phát hành **Full 1.8.0**. Love Book giữ nguyên **1.5.18-love** và không còn được cập nhật.
+Bản này chỉ phát hành **Full 1.8.1**. Love Book giữ nguyên **1.5.18-love** và không còn được cập nhật.
 
 Máy đang chạy LumenOS 1.5.1 trở lên cập nhật qua Wi-Fi (OTA) hoặc chọn Cập nhật ứng dụng trên Web Flash, giữ cài đặt và sách. Máy dùng kênh dpReader cũ hoặc LumenOS 1.5.0 cần chuyển kênh qua USB một lần.
 
