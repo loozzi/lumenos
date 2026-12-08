@@ -443,6 +443,12 @@ static struct {
     bool shown;
     int64_t until_ms;
 } s_jump_back;
+// 用户2026-12-08（1.8.1）：从书内查找跳转后，在正文里给匹配文字画粗下划线；
+// 偏移与查找扫描同一份解析正文。换书、返回原位、再次查找或换到别的章时清除。
+// User 2026-12-08 (1.8.1): after a search jump, draw a heavy underline under the matched body text.
+// Offsets share the parsed chapter text the search scanned. Cleared on another book, jump back,
+// a new search or a different chapter.
+static struct { bool valid; size_t chapter, start, end; } s_find_mark;
 // 微调长按只更新预览，松手后统一重排和保存；离开控件即取消。
 // Held indent adjustments update the preview only; release reflows/saves once and leaving the control cancels.
 static struct {
@@ -836,6 +842,24 @@ static EpdRect body_rect_for_tracking(int tracking_index) {
 }
 static EpdRect body_rect(void) {
     return body_rect_for_tracking(app_settings_book_tracking());
+}
+typedef struct { uint8_t *fb; EpdRect clip; } reader_find_paint_t;
+static void reader_find_mark_glyph(void *ctx, size_t a, size_t b, EpdRect r) {
+    reader_find_paint_t *paint = ctx;
+    if (a >= s_find_mark.end || b <= s_find_mark.start) return;
+    r.y += r.height - 4; r.height = 4;
+    int right = r.x + r.width;
+    if (r.x < paint->clip.x) r.x = paint->clip.x;
+    if (right > paint->clip.x + paint->clip.width) right = paint->clip.x + paint->clip.width;
+    r.width = right - r.x;
+    if (r.y + r.height > paint->clip.y + paint->clip.height) r.y = paint->clip.y + paint->clip.height - r.height;
+    if (r.width > 0 && r.y >= paint->clip.y) epd_fill_rect(r, 0x00, paint->fb);
+}
+// 只是覆盖层：页缓存保持干净，和笔记下划线同一时机画。/ Overlay only: page caches stay clean; drawn with note underlines.
+static void reader_find_mark_draw(uint8_t *fb, size_t page) {
+    if (!s_find_mark.valid || s_find_mark.chapter != s_chapter || !s_text || s_find_mark.end > s_text_len) return;
+    reader_find_paint_t paint = {fb, body_rect()};
+    (void)book_layout_visit_page(page, paint.clip, s_px, reader_find_mark_glyph, &paint);
 }
 
 static bool reader_build_current_layout(int px) {
@@ -4749,8 +4773,10 @@ static void render(app_ctx_t* ctx, uint8_t* fb) {
 #else
         draw_reader(fb, s_page);
 #endif
-        if(s_reader_panel==READER_PANEL_NONE&&!s_toolbar&&!s_zoom_active)
+        if(s_reader_panel==READER_PANEL_NONE&&!s_toolbar&&!s_zoom_active) {
+            reader_find_mark_draw(fb,s_page);
             book_notes_draw(fb,s_page,body_rect(),s_px);
+        }
         unlock_draw();
         return;
     }
@@ -5333,8 +5359,10 @@ static app_redraw_t paint_reading(app_ctx_t* ctx, enum EpdDrawMode mode) {
 #else
 #endif
     /* Keep clean page caches; annotations are a live overlay on every turn. */
-    if(s_reader_panel==READER_PANEL_NONE&&!s_clear_confirm&&!s_zoom_active)
+    if(s_reader_panel==READER_PANEL_NONE&&!s_clear_confirm&&!s_zoom_active) {
+        reader_find_mark_draw(ctx->fb,s_page);
         book_notes_draw(ctx->fb,s_page,body_rect(),s_px);
+    }
     unlock_draw();
     ESP_LOGI(TAG, "paint cached=%d ms=%lld", cached, (esp_timer_get_time() - started) / 1000);
     s_area = reader_area();
@@ -5403,6 +5431,7 @@ static void free_book(void) {
     kosync_state_commit(s_path);
     book_notes_reset();
     book_find_reset();
+    s_find_mark.valid = false;
     reader_font_recovery_reset();
 #if DPREADER_BOARD_METALIO47
     if(s_ticket_cover_started) {
@@ -5734,6 +5763,7 @@ static bool load_chapter_at(app_ctx_t* ctx, size_t chapter, size_t offset,
     free(s_images);
     s_images = loaded.images; s_image_count = loaded.image_count;
     release_page_images();
+    if (s_find_mark.chapter != chapter) s_find_mark.valid = false;
     s_chapter = chapter;
     if (clear_toc) s_selected_toc = SIZE_MAX;
     s_page = last_page ? book_layout_page_count() - 1 :
@@ -7506,6 +7536,7 @@ static app_redraw_t reader_chapter_jump_commit(app_ctx_t *ctx,size_t page,bool r
 // 回到最近一次跳转前的位置；跨章时载入该章。/ Return to the latest pre-jump position, loading its chapter when needed.
 static app_redraw_t reader_jump_back(app_ctx_t *ctx) {
     if(!s_text||s_view!=READING||!s_jump_back.depth)return APP_REDRAW_NONE;
+    s_find_mark.valid=false;
     --s_jump_back.depth;
     size_t chapter=s_jump_back.stack[s_jump_back.depth].chapter;
     size_t offset=s_jump_back.stack[s_jump_back.depth].offset;
@@ -7639,6 +7670,7 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
             } else if (i == 6) {
                 save_progress();
                 s_reader_panel = READER_PANEL_NONE;
+                s_find_mark.valid = false;
                 book_find_open(NULL);
             } else {
                 s_line_spacing = app_settings_book_line_spacing();
@@ -9118,7 +9150,7 @@ static bool reader_notes_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev,app
     // 整本书笔记列表选了其他章：像书签一样载入该章并保存进度。
     // A whole-book note in another chapter: load it like a bookmark and save progress.
     char find_query[64];
-    if(book_notes_take_find(find_query,sizeof(find_query))){save_progress();book_find_open(find_query);*out=APP_REDRAW_PAGE;return true;}
+    if(book_notes_take_find(find_query,sizeof(find_query))){save_progress();s_find_mark.valid=false;book_find_open(find_query);*out=APP_REDRAW_PAGE;return true;}
     uint32_t jump_chapter;size_t jump_offset;
     if(book_notes_take_jump(&jump_chapter,&jump_offset)&&jump_chapter<book_chapter_count()&&
        (reader_jump_back_push(ctx),load_chapter(ctx,jump_chapter,jump_offset,false))){save_progress();invalidate_prep();notes=APP_REDRAW_PAGE;}
@@ -9147,13 +9179,16 @@ static bool reader_footer_home_swipe(const app_ctx_t *ctx, const ui_gesture_even
 // is pushed to the jump-back stack.
 static app_redraw_t reader_find_result(app_ctx_t *ctx, app_redraw_t redraw) {
     if (redraw == APP_REDRAW_AREA) { s_mode = s_find_fast ? MODE_DU : MODE_GL16; s_input_settle = false; }
-    uint32_t chapter; size_t offset;
-    if (book_find_take_jump(&chapter, &offset) && chapter < book_chapter_count()) {
+    uint32_t chapter; size_t offset, length = 0;
+    if (book_find_take_jump(&chapter, &offset, &length) && chapter < book_chapter_count()) {
         size_t chapter_before = s_chapter, offset_before = reader_page_offset(s_page);
         reader_jump_back_push(ctx);
+        s_find_mark.valid = false;
         if (load_chapter(ctx, chapter, offset, false)) {
             reader_jump_back_settle(chapter_before, offset_before);
             save_progress();
+            s_find_mark.chapter = chapter; s_find_mark.start = offset; s_find_mark.end = offset + length;
+            s_find_mark.valid = length > 0 && s_find_mark.end <= s_text_len;
         }
         invalidate_prep();
         return APP_REDRAW_PAGE;

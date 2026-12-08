@@ -87,6 +87,7 @@ static bool reader_panel_viewport_allowed(reader_panel_t p){(void)p;return false
 static const char *s_text="bound";
 static bool s_toolbar,s_clear_confirm,s_zoom_active,s_notes_frame_pending;
 static struct {bool pending;} s_reader_tap;
+static struct {bool valid;} s_find_mark;
 static size_t s_page;
 static EpdRect s_area;
 static EpdRect reader_body={20,80,640,1080};

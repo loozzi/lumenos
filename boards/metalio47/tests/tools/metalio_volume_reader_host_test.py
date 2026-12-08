@@ -19,9 +19,10 @@ unit = r'''
 #include <stdio.h>
 typedef enum {APP_REDRAW_NONE,APP_REDRAW_AREA,APP_REDRAW_PAGE,APP_REDRAW_FULL}app_redraw_t;
 struct app_desc;
-typedef struct {int64_t now_ms;const struct app_desc *request_app;bool request_menu,request_return;}app_ctx_t;
+typedef struct {int64_t now_ms;const struct app_desc *request_app;bool request_menu,request_return;int leaf;}app_ctx_t;
 typedef struct app_desc {bool owns_keys;app_redraw_t(*on_key)(app_ctx_t*,int);}app_desc_t;
-enum {SHELF,READING,TOC,READER_PANEL_NONE,READER_PANEL_TOOLS,READER_PANEL_FONT_SETTINGS,READER_PANEL_FONT_RECOVERY,READER_PANEL_ONLINE_FONTS};
+enum {SHELF,READING,TOC,FINISHED,READER_PANEL_NONE,READER_PANEL_TOOLS,READER_PANEL_FONT_SETTINGS,READER_PANEL_FONT_RECOVERY,READER_PANEL_ONLINE_FONTS,READER_PANEL_FONT_PICKER,READER_PANEL_BOOKMARKS};
+#define BOOK_FONT_PAGE 9
 #define UI_KEY_1 0
 #define UI_KEY_3 2
 static int s_view=READING,s_reader_panel=READER_PANEL_NONE,s_reader_slider,s_pressed_control;
@@ -40,6 +41,27 @@ static bool main_page_ready(app_ctx_t *ctx,const app_desc_t *app){(void)ctx;(voi
 static bool usb_storage_active(void){return usb_busy;}
 static bool pico_online_busy(void){return online_busy;}
 static app_redraw_t main_key_action(app_ctx_t *ctx,const app_desc_t *app,int key,bool held){(void)ctx;(void)app;assert(!held);root_key=key;return APP_REDRAW_PAGE;}
+// 1.7.0+ 阅读页列表、书内查找与完成页的边界。/ Boundaries for reader lists, in-book search and the finished page (1.7.0+).
+static struct {bool open;}s_reader_choice;
+static int choice_pages,notes_pages,find_pages,finished_backs,inverts,action_menus,locks,holds;
+static bool notes_open,find_open,s_toc_jump_open,s_bookmark_edit,s_bookmark_delete_confirm;
+static int s_font_page,s_bookmark_page,font_families=20,bookmark_count=13;
+typedef struct {int count;}reader_bookmarks_t;
+static bool ui_choice_page(void *choice,int direction){(void)choice;(void)direction;++choice_pages;return true;}
+static bool book_notes_active(void){return notes_open;}
+static void book_notes_cancel(void){notes_open=false;}
+static bool book_notes_volume_key(int direction,app_redraw_t *redraw){(void)direction;if(!notes_open)return false;++notes_pages;*redraw=APP_REDRAW_PAGE;return true;}
+static bool book_find_active(void){return find_open;}
+static app_redraw_t book_find_volume(int direction){(void)direction;++find_pages;return APP_REDRAW_PAGE;}
+static app_redraw_t finished_back(void){++finished_backs;return APP_REDRAW_PAGE;}
+static int leaves(void){return 3;}
+static int ttf_font_family_count(void){return font_families;}
+static bool bookmark_load(reader_bookmarks_t *marks){marks->count=bookmark_count;return true;}
+static int bookmark_pages(int count){return count?(count+5)/6:1;}
+static bool display_toggle_inverted(void){++inverts;return true;}
+static void app_action_menu_request(void){++action_menus;}
+static void app_lock_request(void){++locks;}
+static app_redraw_t control_hold_action(app_ctx_t *ctx,const app_desc_t *app,int key){(void)ctx;(void)app;(void)key;++holds;return APP_REDRAW_NONE;}
 '''
 unit += settings[a:b] + '\n'
 unit += '''
@@ -64,6 +86,8 @@ static void reset(void){
  s_text="text";s_reader_tap.pending=true;s_scan_pending=s_clear_confirm=root_visible=usb_busy=online_busy=false;
  lights=0;s_reader_return_home=false;volume_bindings[0]=APP_READER_KEY_PREV;volume_bindings[1]=APP_READER_KEY_NEXT;
  turns=turned=home=fullscreen=refresh=bindings_read=held_cancel=prep=0;root_key=child_key=-1;
+ s_reader_choice.open=notes_open=find_open=s_toc_jump_open=s_bookmark_edit=s_bookmark_delete_confirm=false;
+ choice_pages=notes_pages=find_pages=finished_backs=inverts=action_menus=locks=holds=0;s_font_page=s_bookmark_page=0;
 }
 int main(void){
  app_ctx_t ctx={.now_ms=1234};
@@ -99,10 +123,29 @@ int main(void){
  }
  ctx=(app_ctx_t){.now_ms=2345};
  for(int dir=-1;dir<=1;dir+=2){
-  reset();root_visible=true;assert(volume_key_action(&ctx,&app_book,dir)==APP_REDRAW_PAGE&&root_key==(dir<0?0:2)&&!turns&&!bindings_read);
+  reset();s_view=SHELF;root_visible=true;assert(volume_key_action(&ctx,&app_book,dir)==APP_REDRAW_PAGE&&root_key==(dir<0?0:2)&&!turns&&!bindings_read);
   reset();s_view=TOC;assert(volume_key_action(&ctx,&child,dir)==APP_REDRAW_PAGE&&child_key==(dir<0?0:2)&&!turns);
   reset();assert(volume_key_action(&ctx,&no_keys,dir)==APP_REDRAW_NONE);
  }
+ // 列表与覆盖层先消费音量键，不触发翻页快捷方式。/ Lists and overlays consume volume before page shortcuts.
+ ctx=(app_ctx_t){.now_ms=3456};
+ reset();notes_open=true;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_PAGE&&notes_pages==1&&!turns);
+ reset();find_open=true;assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_PAGE&&find_pages==1&&!turns);
+ reset();s_reader_choice.open=true;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_PAGE&&choice_pages==1&&!turns);
+ reset();s_reader_panel=READER_PANEL_FONT_PICKER;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_PAGE&&s_font_page==1);
+ assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_PAGE&&s_font_page==2&&volume_key_action(&ctx,&app_book,1)==APP_REDRAW_NONE&&s_font_page==2&&!turns);
+ reset();s_reader_panel=READER_PANEL_BOOKMARKS;assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_NONE&&!s_bookmark_page);
+ assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_PAGE&&s_bookmark_page==1&&!turns);
+ reset();s_reader_panel=READER_PANEL_BOOKMARKS;s_bookmark_edit=true;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_NONE&&!s_bookmark_page);
+ reset();s_view=TOC;ctx.leaf=0;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_PAGE&&ctx.leaf==1);
+ assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_PAGE&&!ctx.leaf&&volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_NONE);
+ s_toc_jump_open=true;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_NONE&&!ctx.leaf);
+ reset();s_view=FINISHED;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_NONE&&volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_PAGE&&finished_backs==1);
+ // 正文的快捷方式：反色、动作菜单、锁屏；按住音量走长按路径。/ Body shortcuts: invert, action menu, lock; held volume uses the hold path.
+ reset();volume_bindings[1]=APP_READER_KEY_INVERT;assert(volume_key_action(&ctx,&app_book,1)==APP_REDRAW_FULL&&inverts==1);
+ reset();volume_bindings[0]=APP_READER_KEY_ACTION_MENU;assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_NONE&&action_menus==1);
+ reset();volume_bindings[0]=APP_READER_KEY_LOCK;assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_NONE&&locks==1&&!turns);
+ reset();assert(volume_key_action(&ctx,&app_book,2)==APP_REDRAW_NONE&&holds==1&&!turns);
  puts("PASS: actual S31 volume routing and reader actions: all49 bottom binding pairs, independent volume shortcuts including Home/light, unchanged custom bottom actions, tools closing, modal/missing-book/scan/navigation/USB/OTA guards and root/child delegation");
 }
 '''
