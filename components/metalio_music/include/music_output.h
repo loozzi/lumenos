@@ -16,5 +16,6 @@ void music_speaker_close(void);
 void music_usb_recover(void);
 bool music_usb_connected(void);
 esp_err_t music_usb_open(unsigned source_rate, unsigned *rate, const atomic_bool *cancel);
-esp_err_t music_usb_write(const int16_t *stereo, size_t frames);
+esp_err_t music_usb_write(const int32_t *stereo, size_t frames);
+esp_err_t music_usb_flush(void);
 void music_usb_close(void);

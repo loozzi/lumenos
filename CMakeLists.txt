@@ -41,6 +41,11 @@ endif()
 add_compile_definitions(DPREADER_LOVE_BOOK=${DPREADER_LOVE_BOOK} DPREADER_FIRMWARE_VERSION="${PROJECT_VER}")
 project(${DPREADER_PROJECT_NAME})
 
+# The USB audio driver terminates its bounded product-name copy explicitly.
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND TARGET __idf_fenfutao__usb_host_uac2)
+    target_compile_options(__idf_fenfutao__usb_host_uac2 PRIVATE -Wno-error=stringop-truncation)
+endif()
+
 # 固件描述时间统一为 UTC，与概览页标识一致；保留已有编译缓存启动器。
 # Compile app-description timestamps in UTC to match Overview; preserve any compiler-cache launcher.
 idf_component_get_property(app_desc_lib esp_app_format COMPONENT_LIB)

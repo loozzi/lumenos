@@ -9,16 +9,6 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.7.19~2
-  espressif/cmake_utilities:
-    component_hash: 351350613ceafba240b761b4ea991e0f231ac7a9f59a9ee901f751bddc0bb18f
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=4.1'
-    source:
-      registry_url: https://components.espressif.com
-      type: service
-    version: 0.5.3
   espressif/esp_jpeg:
     component_hash: defb83669293cbf86d0fa86b475ba5517aceed04ed70db435388c151ab37b5d7
     dependencies:
@@ -99,34 +89,6 @@ dependencies:
     - esp32h4
     - linux
     version: 1.7.0
-  espressif/usb_host_uac:
-    component_hash: ee6aded5deb8f74427331b7d78560c0f995715ced33d6e411b9b1af7662f05b3
-    dependencies:
-    - name: espressif/cmake_utilities
-      registry_url: https://components.espressif.com
-      require: private
-      version: 0.5.*
-    - name: idf
-      require: private
-      version: '>=5.0'
-    - name: espressif/usb
-      registry_url: https://components.espressif.com
-      require: public
-      rules:
-      - if: idf_version >=6.0
-      - if: target not in ["linux"]
-      version: ^1.0.0
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    targets:
-    - esp32s2
-    - esp32s3
-    - esp32s31
-    - esp32p4
-    - esp32h4
-    - linux
-    version: 1.5.1
   espressif/zlib:
     component_hash: 9083cada65f1c9d298ef92266232d071c6f2f335164e2799554b3eae73aedc55
     dependencies:
@@ -137,6 +99,22 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.3.2~1
+  fenfutao/usb_host_uac2:
+    component_hash: c030c3631a5b860968194199f943fe82e316ae849f07003fa234e2774be1310b
+    dependencies:
+    - name: espressif/usb
+      registry_url: https://components.espressif.com
+      require: public
+      version: ^1.6.1
+    - name: idf
+      require: private
+      version: '>=6.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32s31
+    version: 1.0.1
   idf:
     source:
       type: idf
@@ -150,9 +128,9 @@ direct_dependencies:
 - espressif/qrcode
 - espressif/tinyusb
 - espressif/usb
-- espressif/usb_host_uac
 - espressif/zlib
+- fenfutao/usb_host_uac2
 - idf
-manifest_hash: 7a6fcd244528f16c23f6de35f0fb5118bb84069b78cb83628a8ef2ba5e12377f
+manifest_hash: db6db1b9c8e8f0e99d37b907592784ac89ae410a2778d9ebf8653b5b297481a7
 target: esp32s31
 version: 3.0.0

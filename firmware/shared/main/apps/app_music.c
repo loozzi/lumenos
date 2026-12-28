@@ -34,12 +34,11 @@ typedef struct {
     bool directory;
 } entry_t;
 
-typedef enum { IDLE, STARTING, PLAYING, PAUSED, FINISHED, FILE_ERROR, OUTPUT_ERROR, USB_ABSENT } state_t;
+typedef enum { IDLE, STARTING, PLAYING, PAUSED, FINISHED, FILE_ERROR, OUTPUT_ERROR, USB_ABSENT, USB_UNSUPPORTED, USB_REMOVED } state_t;
 
 typedef struct {
     int decoded[BLOCK * 2];
-    int32_t speaker[BLOCK * 2];
-    int16_t usb[BLOCK * 2];
+    int32_t output[BLOCK * 2];
     int64_t sum[2];
     unsigned covered;
     size_t used;
@@ -69,8 +68,8 @@ static const EpdRect k_loud = {507, 1103, 145, 72};
 
 static esp_err_t send_pcm(pcm_buffer_t *pcm) {
     if (!pcm->used) return ESP_OK;
-    const esp_err_t err = s_usb ? music_usb_write(pcm->usb, pcm->used)
-                                : music_speaker_write(pcm->speaker, pcm->used);
+    const esp_err_t err = s_usb ? music_usb_write(pcm->output, pcm->used)
+                                : music_speaker_write(pcm->output, pcm->used);
     pcm->used = 0;
     return err;
 }
@@ -93,8 +92,7 @@ static esp_err_t convert_pcm(pcm_buffer_t *pcm, size_t frames, unsigned source, 
 
             for (unsigned ch = 0; ch < 2; ++ch) {
                 const int32_t value = (int32_t)(pcm->sum[ch] * volume / ((int64_t)source * 100));
-                if (s_usb) pcm->usb[2 * pcm->used + ch] = (int16_t)(value >> 16);
-                else pcm->speaker[2 * pcm->used + ch] = value & (int32_t)0xffff0000;
+                pcm->output[2 * pcm->used + ch] = s_usb ? value : value & (int32_t)0xffff0000;
                 pcm->sum[ch] = 0;
             }
             pcm->covered = 0;
@@ -108,7 +106,10 @@ static esp_err_t convert_pcm(pcm_buffer_t *pcm, size_t frames, unsigned source, 
 }
 
 static state_t output_error(esp_err_t err) {
-    return s_usb && (err == ESP_ERR_NOT_FOUND || err == ESP_ERR_NOT_SUPPORTED) ? USB_ABSENT : OUTPUT_ERROR;
+    if (!s_usb) return OUTPUT_ERROR;
+    if (err == ESP_ERR_NOT_FOUND) return USB_ABSENT;
+    if (err == ESP_ERR_NOT_SUPPORTED) return USB_UNSUPPORTED;
+    return OUTPUT_ERROR;
 }
 
 static void play_worker(void *unused) {
@@ -129,10 +130,17 @@ static void play_worker(void *unused) {
             atomic_store(&s_state, PLAYING);
             while (!atomic_load(&s_cancel)) {
                 if (s_usb && !music_usb_connected()) {
-                    result = USB_ABSENT;
+                    result = USB_REMOVED;
                     break;
                 }
                 if (atomic_load(&s_pause)) {
+                    if (s_usb) {
+                        const esp_err_t err = music_usb_flush();
+                        if (err != ESP_OK) {
+                            result = music_usb_connected() ? OUTPUT_ERROR : USB_REMOVED;
+                            break;
+                        }
+                    }
                     atomic_store(&s_state, PAUSED);
                     vTaskDelay(pdMS_TO_TICKS(25));
                     continue;
@@ -141,11 +149,7 @@ static void play_worker(void *unused) {
                 const size_t frames = music_decoder_read(decoder, pcm->decoded, BLOCK);
                 if (!frames) {
                     esp_err_t err = send_pcm(pcm);
-                    if (err == ESP_OK && s_usb && frames_played && !atomic_load(&s_cancel)) {
-                        // Complete the USB driver's last full isochronous transfer.
-                        memset(pcm->usb, 0, sizeof(pcm->usb));
-                        err = music_usb_write(pcm->usb, BLOCK);
-                    }
+                    if (err == ESP_OK && s_usb && !atomic_load(&s_cancel)) err = music_usb_flush();
                     if (err != ESP_OK) result = output_error(err);
                     else if (!frames_played || (total && frames_played < total)) result = FILE_ERROR;
                     // Let the queued PCM reach the output before muting or stopping VBUS.
@@ -154,7 +158,7 @@ static void play_worker(void *unused) {
                 }
                 const esp_err_t err = convert_pcm(pcm, frames, source, target);
                 if (err != ESP_OK) {
-                    result = output_error(err);
+                    result = s_usb && !music_usb_connected() ? USB_REMOVED : output_error(err);
                     break;
                 }
                 frames_played += frames;
@@ -338,7 +342,7 @@ static void render(app_ctx_t *ctx, uint8_t *fb) {
     ui_nav_status(fb);
     button(fb, k_back, "‹", false);
     ui_text_box(fb, (EpdRect){140, 57, 225, 67}, 40, "Music", EPD_DRAW_ALIGN_LEFT, false);
-    button(fb, k_output, s_usb ? "Tai nghe USB-C" : "Loa tích hợp", false);
+    button(fb, k_output, s_usb ? "Đầu ra · USB-C" : "Đầu ra · Loa", false);
 
     if (*s_title) {
         char title[sizeof(s_title)];
@@ -354,7 +358,9 @@ static void render(app_ctx_t *ctx, uint8_t *fb) {
         case FINISHED: status = "Đã phát xong"; break;
         case FILE_ERROR: status = "Tệp lỗi hoặc định dạng chưa hỗ trợ"; break;
         case OUTPUT_ERROR: status = s_usb ? "Không mở được đầu ra USB-C" : "Không mở được loa"; break;
-        case USB_ABSENT: status = "Chưa thấy tai nghe tương thích UAC 1.0"; break;
+        case USB_ABSENT: status = "Chưa phát hiện DAC USB-C"; break;
+        case USB_UNSUPPORTED: status = "DAC chưa có chế độ PCM stereo phù hợp"; break;
+        case USB_REMOVED: status = "Mất kết nối DAC USB-C"; break;
         default: break;
     }
     ui_text_box(fb, (EpdRect){44, 207, 596, 46}, 24, status, EPD_DRAW_ALIGN_LEFT, false);
@@ -432,10 +438,10 @@ static app_redraw_t gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     const int x = ev->x0, y = ev->y0;
     if (ui_rect_hit(k_back, x, y)) back(ctx);
     else if (ui_rect_hit(k_output, x, y)) {
-        const bool playing = atomic_load(&s_running);
+        const state_t state = atomic_load(&s_state);
         stop_playback();
         s_usb = !s_usb;
-        if (playing && s_track >= 0) start_track(s_track);
+        if (s_track >= 0 && state != PAUSED && state != FINISHED && state != IDLE) start_track(s_track);
     } else if (ui_rect_hit(k_prev, x, y)) skip(-1);
     else if (ui_rect_hit(k_play, x, y)) toggle_play();
     else if (ui_rect_hit(k_next, x, y)) skip(1);

@@ -8,10 +8,9 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
 #include "freertos/task.h"
 #include "metalio_hw.h"
-#include "usb/uac_host.h"
+#include "usb/uac2_host.h"
 #include "usb/usb_host.h"
 #include "tusb.h"
 
@@ -30,11 +29,15 @@ static RTC_NOINIT_ATTR struct {
 } s_checkpoint;
 
 static void boost_off(void);
-static bool s_boost_changed, s_routed, s_host, s_uac, s_stream;
-static atomic_bool s_closing, s_lib_done, s_disconnected;
-static QueueHandle_t s_candidates;
-static uac_host_device_handle_t s_dac;
-typedef struct { uint8_t addr, iface; } candidate_t;
+static bool s_boost_changed, s_routed, s_host, s_uac;
+static atomic_bool s_closing, s_lib_done, s_disconnected, s_abort_open;
+typedef enum { USB_IDLE, USB_WAITING, USB_OPENING, USB_READY, USB_INCOMPATIBLE } usb_state_t;
+static atomic_int s_open_state;
+static uac2_stream_handle_t s_stream;
+static uac2_stream_params_t s_params;
+static unsigned s_source_rate;
+static uac2_buffer_t s_tx_buffer;
+static unsigned s_tx_used;
 
 void music_usb_recover(void) {
     uint8_t part, boost, charge;
@@ -127,18 +130,68 @@ static void usb_events(void *unused) {
     vTaskDelete(NULL);
 }
 
-static void driver_event(uint8_t addr, uint8_t iface, uac_host_driver_event_t event, void *arg) {
-    (void)arg;
-    if (event == UAC_HOST_DRIVER_EVENT_TX_CONNECTED) {
-        const candidate_t candidate = {.addr = addr, .iface = iface};
-        xQueueSend(s_candidates, &candidate, 0);
+static bool open_stream(uac2_dev_handle_t dev) {
+    uint8_t count;
+    if (uac2_host_get_stream_count(dev, &count) != ESP_OK) return false;
+    const unsigned rates[] = {s_source_rate <= 48000 ? s_source_rate : 48000, 48000, 44100};
+    for (size_t r = 0; r < sizeof(rates) / sizeof(rates[0]); ++r) {
+        if (r && rates[r] == rates[0]) continue;
+        for (uint8_t i = 0; i < count; ++i) {
+            uac2_stream_info_t info;
+            if (uac2_host_get_stream_info(dev, i, &info) != ESP_OK || info.dir != UAC2_DIR_TX) continue;
+            for (uint8_t a = 0; a < info.num_alts && !atomic_load(&s_abort_open); ++a) {
+                uac2_alt_info_t alt;
+                if (uac2_host_get_alt_info(dev, info.iface, a, &alt) != ESP_OK ||
+                    alt.format_type != UAC2_FORMAT_TYPE_I || !(alt.formats & UAC2_TYPE_I_PCM) ||
+                    alt.channels != 2 || alt.subslot_size < 2 || alt.subslot_size > 4 ||
+                    alt.bit_resolution < 16 || alt.bit_resolution > 8 * alt.subslot_size ||
+                    (alt.rate_min && rates[r] < alt.rate_min) ||
+                    (alt.rate_max && rates[r] > alt.rate_max)) continue;
+
+                const uac2_stream_config_t config = {
+                    .iface = info.iface, .alt = alt.alt, .channels = 2,
+                    .bit_resolution = alt.bit_resolution, .sample_rate = rates[r],
+                };
+                if (uac2_stream_open(dev, &config, &s_stream) != ESP_OK) continue;
+                if (uac2_stream_get_params(s_stream, &s_params) == ESP_OK &&
+                    s_params.sample_rate >= 8000 && s_params.sample_rate <= 48000) {
+                    ESP_LOGI("music_usb", "DAC PCM %u Hz, %u bits in %u bytes",
+                             (unsigned)s_params.sample_rate, s_params.bit_resolution, s_params.subslot_size);
+                    return true;
+                }
+                uac2_stream_close(s_stream);
+                s_stream = NULL;
+            }
+        }
     }
+    return false;
 }
 
-static void device_event(uac_host_device_handle_t handle, uac_host_device_event_t event, void *arg) {
-    (void)handle;
+static void driver_event(uac2_dev_handle_t dev, uac2_host_event_t event, uint8_t addr, int reason, void *arg) {
     (void)arg;
-    if (event == UAC_HOST_DRIVER_EVENT_DISCONNECTED) atomic_store(&s_disconnected, true);
+    if (event == UAC2_HOST_EVENT_DEVICE_DISCONNECTED) {
+        atomic_store(&s_disconnected, true);
+        return;
+    }
+    if (event == UAC2_HOST_EVENT_DEVICE_UNSUPPORTED) {
+        ESP_LOGW("music_usb", "USB device %u, unsupported class/descriptor (%d)", addr, reason);
+        int waiting = USB_WAITING;
+        atomic_compare_exchange_strong(&s_open_state, &waiting, USB_INCOMPATIBLE);
+        return;
+    }
+    if (event != UAC2_HOST_EVENT_DEVICE_CONNECTED && event != UAC2_HOST_EVENT_DEVICE_RECONNECTED) return;
+
+    // Configure on the class driver's dispatch task. A disconnected device
+    // can be freed as soon as the next event is dispatched.
+    int waiting = USB_WAITING;
+    if (!atomic_compare_exchange_strong(&s_open_state, &waiting, USB_OPENING)) return;
+    atomic_store(&s_disconnected, false);
+    if (open_stream(dev)) {
+        atomic_store(&s_open_state, USB_READY);
+    } else {
+        uac2_host_close_device(dev);
+        atomic_store(&s_open_state, USB_INCOMPATIBLE);
+    }
 }
 
 static bool accept_configuration(const usb_device_desc_t *desc, uint8_t *configuration) {
@@ -150,14 +203,12 @@ static bool accept_configuration(const usb_device_desc_t *desc, uint8_t *configu
 static esp_err_t start_usb(void) {
     if (s_host || s_boost_changed || tud_inited()) return ESP_ERR_INVALID_STATE;
     if (!charger_idle()) return ESP_ERR_INVALID_STATE;
-    s_candidates = xQueueCreate(6, sizeof(candidate_t));
-    if (!s_candidates) return ESP_ERR_NO_MEM;
     atomic_store(&s_lib_done, false);
     atomic_store(&s_disconnected, false);
     atomic_store(&s_closing, false);
     const usb_host_config_t host = {
         .enum_filter_cb = accept_configuration, .root_port_unpowered = true,
-        .intr_flags = ESP_INTR_FLAG_LOWMED, .fsls_only = true,
+        .intr_flags = ESP_INTR_FLAG_LOWMED,
     };
     esp_err_t err = usb_host_install(&host);
     if (err != ESP_OK) return err;
@@ -167,11 +218,11 @@ static esp_err_t start_usb(void) {
         s_host = false;
         return ESP_ERR_NO_MEM;
     }
-    const uac_host_driver_config_t uac = {
+    const uac2_host_config_t uac = {
         .create_background_task = true, .task_priority = 8, .stack_size = 4608,
         .core_id = tskNO_AFFINITY, .callback = driver_event,
     };
-    err = uac_host_install(&uac);
+    err = uac2_host_install(&uac);
     if (err == ESP_OK) {
         s_uac = true;
         s_routed = true;
@@ -182,85 +233,95 @@ static esp_err_t start_usb(void) {
     return err;
 }
 
-static bool supports_rate(const uac_host_dev_alt_param_t *alt, unsigned rate) {
-    if (alt->sample_freq_type == 0) {
-        return rate >= alt->sample_freq_lower && rate <= alt->sample_freq_upper;
-    }
-    for (unsigned i = 0; i < alt->sample_freq_type && i < UAC_FREQ_NUM_MAX; ++i) {
-        if (alt->sample_freq[i] == rate) return true;
-    }
-    return false;
-}
-
-static bool supports_pcm16(unsigned rate) {
-    uac_host_dev_info_t info;
-    if (uac_host_get_device_info(s_dac, &info) != ESP_OK) return false;
-    bool found = false;
-    for (unsigned i = 1; i <= info.iface_alt_num; ++i) {
-        uac_host_dev_alt_param_t alt;
-        if (uac_host_get_device_alt_param(s_dac, i, &alt) != ESP_OK) return false;
-        if (alt.channels != 2 || alt.bit_resolution != 16 || !supports_rate(&alt, rate)) continue;
-        // The driver selects by rate, channels and bit resolution. All matching
-        // alternatives must use the same packing before we send 16-bit samples.
-        if (alt.subframe_size != 2 || alt.format != 1) return false;
-        found = true;
-    }
-    return found;
-}
-
 esp_err_t music_usb_open(unsigned source_rate, unsigned *rate, const atomic_bool *cancel) {
-    esp_err_t err = start_usb();
-    if (err != ESP_OK) return err;
-    const int64_t deadline = esp_timer_get_time() + 2500000;
-    bool found = false;
-    while (!atomic_load(cancel) && esp_timer_get_time() < deadline) {
-        candidate_t candidate;
-        if (xQueueReceive(s_candidates, &candidate, pdMS_TO_TICKS(50)) != pdPASS) continue;
-        found = true;
-        const uac_host_device_config_t device = {
-            .addr = candidate.addr, .iface_num = candidate.iface, .buffer_size = 8192,
-            .buffer_threshold = 1024, .callback = device_event, .buffer_heap_caps = MALLOC_CAP_SPIRAM,
-        };
-        atomic_store(&s_disconnected, false);
-        err = uac_host_device_open(&device, &s_dac);
-        if (err != ESP_OK) continue;
-
-        const unsigned rates[] = {source_rate <= 48000 ? source_rate : 48000, 48000, 44100};
-        for (size_t i = 0; i < sizeof(rates) / sizeof(rates[0]) && !atomic_load(cancel); ++i) {
-            if ((i && rates[i] == rates[0]) || !supports_pcm16(rates[i])) continue;
-            const uac_host_stream_config_t stream = {.channels = 2, .bit_resolution = 16, .sample_freq = rates[i]};
-            if (uac_host_device_start(s_dac, &stream) == ESP_OK) {
-                s_stream = true;
-                *rate = rates[i];
-                return ESP_OK;
-            }
-        }
-        if (uac_host_device_close(s_dac) != ESP_OK) return ESP_FAIL;
-        s_dac = NULL;
+    s_source_rate = source_rate;
+    atomic_store(&s_abort_open, false);
+    atomic_store(&s_open_state, USB_WAITING);
+    const esp_err_t err = start_usb();
+    if (err != ESP_OK) {
+        ESP_LOGE("music_usb", "USB host/port startup: %s", esp_err_to_name(err));
+        return err;
     }
-    return found ? ESP_ERR_NOT_SUPPORTED : ESP_ERR_NOT_FOUND;
+    const int64_t deadline = esp_timer_get_time() + 5000000;
+    do {
+        if (atomic_load(cancel) || esp_timer_get_time() >= deadline) {
+            atomic_store(&s_abort_open, true);
+            int waiting = USB_WAITING;
+            if (atomic_compare_exchange_strong(&s_open_state, &waiting, USB_IDLE)) return ESP_ERR_NOT_FOUND;
+        }
+        const int state = atomic_load(&s_open_state);
+        if (state == USB_INCOMPATIBLE) return ESP_ERR_NOT_SUPPORTED;
+        if (state == USB_READY) {
+            *rate = s_params.sample_rate;
+            return ESP_OK;
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    } while (true);
 }
 
-esp_err_t music_usb_write(const int16_t *stereo, size_t frames) {
-    if (atomic_load(&s_disconnected)) return ESP_ERR_NOT_FOUND;
-    return uac_host_device_write(s_dac, (uint8_t *)stereo, frames * 2 * sizeof(*stereo), pdMS_TO_TICKS(150));
+esp_err_t music_usb_flush(void) {
+    if (!s_tx_buffer.ctx) return ESP_OK;
+    const esp_err_t err = uac2_stream_tx_commit(s_stream, &s_tx_buffer, s_tx_used);
+    s_tx_buffer.ctx = NULL;
+    s_tx_used = 0;
+    return err;
+}
+
+esp_err_t music_usb_write(const int32_t *stereo, size_t frames) {
+    const unsigned slot = s_params.subslot_size;
+    const unsigned storage_shift = 32 - slot * 8;
+    const uint32_t mask = UINT32_MAX << (32 - s_params.bit_resolution);
+    unsigned empty = 0;
+    while (frames) {
+        if (atomic_load(&s_disconnected)) return ESP_ERR_NOT_FOUND;
+        if (!s_tx_buffer.ctx) {
+            const esp_err_t err = uac2_stream_tx_acquire(s_stream, &s_tx_buffer, pdMS_TO_TICKS(150));
+            if (err != ESP_OK) return err;
+        }
+        size_t count = s_tx_buffer.frames - s_tx_used;
+        if (count > frames) count = frames;
+        uint8_t *out = s_tx_buffer.data + s_tx_used * 2 * slot;
+        for (size_t i = 0; i < count * 2; ++i) {
+            uint32_t sample = ((uint32_t)stereo[i] & mask) >> storage_shift;
+            for (unsigned b = 0; b < slot; ++b) *out++ = (uint8_t)(sample >> (8 * b));
+        }
+        s_tx_used += count;
+        stereo += count * 2;
+        frames -= count;
+        if (s_tx_used == s_tx_buffer.frames) {
+            const esp_err_t err = music_usb_flush();
+            if (err != ESP_OK) return err;
+        }
+        if (!count && ++empty == 8) return ESP_ERR_TIMEOUT;
+        if (count) empty = 0;
+    }
+    return ESP_OK;
 }
 
 void music_usb_close(void) {
-    if (s_dac) {
-        if (s_stream && !atomic_load(&s_disconnected)) (void)uac_host_device_stop(s_dac);
-        if (uac_host_device_close(s_dac) == ESP_OK) s_dac = NULL;
-        s_stream = false;
+    atomic_store(&s_abort_open, true);
+    atomic_store(&s_open_state, USB_IDLE);
+    s_tx_buffer.ctx = NULL;
+    s_tx_used = 0;
+    if (s_stream) {
+        (void)uac2_stream_close(s_stream);
+        s_stream = NULL;
     }
     if (s_host) (void)usb_host_lib_set_root_port_power(false);
     boost_off();
     if (s_routed && metalio_usb_route_serial(true) == ESP_OK) s_routed = false;
-    if (s_dac) {
-        if (uac_host_device_close(s_dac) != ESP_OK) return;
-        s_dac = NULL;
-    }
     if (s_uac) {
-        if (uac_host_uninstall() != ESP_OK) return;
+        // Removing bus power lets the class driver close any idle or unresponsive device.
+        esp_err_t err = ESP_FAIL;
+        for (unsigned attempt = 0; attempt < 20; ++attempt) {
+            err = uac2_host_uninstall();
+            if (err == ESP_OK) break;
+            vTaskDelay(pdMS_TO_TICKS(25));
+        }
+        if (err != ESP_OK) {
+            ESP_LOGE("music_usb", "USB audio cleanup: %s", esp_err_to_name(err));
+            return;
+        }
         s_uac = false;
     }
     if (s_host) {
@@ -270,9 +331,5 @@ void music_usb_close(void) {
         while (!atomic_load(&s_lib_done) && esp_timer_get_time() < deadline) vTaskDelay(pdMS_TO_TICKS(10));
         if (!atomic_load(&s_lib_done) || usb_host_uninstall() != ESP_OK) return;
         s_host = false;
-    }
-    if (s_candidates) {
-        vQueueDelete(s_candidates);
-        s_candidates = NULL;
     }
 }

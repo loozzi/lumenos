@@ -1,3 +1,7 @@
+## LumenOS 1.8.3 · Bản thử cục bộ · Full
+
+- **Music** kiểm tra xung I2S trước khi mở loa. Đầu ra USB-C nhận thêm DAC UAC 2.0, hỗ trợ các chế độ PCM stereo 16–32 bit và báo riêng lỗi không phát hiện, không tương thích hoặc mất kết nối DAC.
+
 ## LumenOS 1.8.2 · Phát hành chính thức · 2026-12-28 (chỉ Full)
 
 - **Music** duyệt thư mục `Music` trên microSD và phát FLAC, WAV PCM hoặc MP3. Có điều khiển bài trước/sau, tạm dừng và âm lượng. Chọn loa tích hợp hoặc tai nghe USB-C có DAC tương thích UAC 1.0 ngay trong ứng dụng.

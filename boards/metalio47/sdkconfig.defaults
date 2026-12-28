@@ -168,3 +168,8 @@ CONFIG_DPREADER_AUTO_BACKUP=y
 # Local S31 DFS: runtime pins320 except eligible static-reader waits; no auto light sleep.
 CONFIG_PM_ENABLE=y
 CONFIG_PM_DFS_INIT_AUTO=n
+
+# Larger configuration descriptors are common on composite USB-C DACs.
+CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=1024
+CONFIG_USB_HOST_ISR_HANDLER_IN_IRAM=y
+# CONFIG_UAC2_PRINTF_DEVICE_ON_CONNECT is not set
