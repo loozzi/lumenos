@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "edition": "full",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "project": "Kiikoread_Metalio_S31",
   "board": "Metalio-EINK4-Plus-S31",
   "layout": "metalio-s31-dual-5m-v1",
@@ -9,13 +9,13 @@
   "usb_only": false,
   "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
   "flash_page": "https://loozzi.github.io/lumenos/",
-  "previous_version": "1.8.0",
-  "notes": "LumenOS 1.8.1: Bấm kết quả trong Tìm trong sách thì trang đọc gạch chân đúng chữ tìm được (có/không dấu, TXT/EPUB, dọc/ngang); gạch chân mất khi quay lại, tìm mới hoặc đổi chương/sách.",
+  "previous_version": "1.8.1",
+  "notes": "LumenOS 1.8.2 thêm Music. Chép FLAC, WAV PCM hoặc MP3 vào thư mục Music trên thẻ. Chọn loa tích hợp hoặc tai nghe USB-C có DAC UAC 1.0.",
   "usb_parts": {
     "bootloader.bin": {
       "size": 22448,
-      "sha256": "203645b65b6e36e7b7ab7f68e2273e48706aa7d8975c3f39c841c4bc69d44ff5",
-      "md5": "a865d71c2d6db481384bdd719fbfc2d9"
+      "sha256": "3d754044117d38d504d3b48fd6203b2d53ffb93c9a8953ccbc54da6adfb0d25d",
+      "md5": "92729709fff9291f4ecda472dd81354a"
     },
     "partitions.bin": {
       "size": 3072,
@@ -24,15 +24,15 @@
     },
     "storage-empty.bin": {
       "size": 5898240,
-      "sha256": "3e6f862b6d864d8f6d3a456eb598add840eb7f891ae5c93da1e41862fb6e5d33",
-      "md5": "e0e6349fb69970d418c61465bf55a5ea"
+      "sha256": "33722ca1c072058a483505cf91e8e331552642e37db74ac637bc2383ec295d53",
+      "md5": "945d21172468ec7ff4788cd0cf173207"
     }
   },
   "clean_image": {
-    "sha256": "9d2f51dc7adafef7496b8930f151266f02bba68295fd5620a323b76c16a201c5",
-    "md5": "11b0ac0bf8e26aa0aeef61abba5e698d"
+    "sha256": "3b14ab3df5d5e9a9fba96b1e7784b3d5996db7c833a12e241a33dddaaf870496",
+    "md5": "4fcb9a5eae95dc0132bdec5750997101"
   },
-  "size": 5096848,
-  "sha256": "f6bfe4705d1005e4e2dc73160172d729e1401185831fbe771fe9b36afab8c025",
-  "md5": "66af1c3f966267db4a9e167d33348bfc"
+  "size": 4926160,
+  "sha256": "b9105f465961cd2c9b9a15e8eb3ae7467dc0d5a05e48d4ac4f864cae6920d292",
+  "md5": "5d73c115d5f0167d0d145b79b3636d51"
 }
