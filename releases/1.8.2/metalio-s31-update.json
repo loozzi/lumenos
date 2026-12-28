@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "edition": "full",
+  "version": "1.8.2",
+  "project": "Kiikoread_Metalio_S31",
+  "board": "Metalio-EINK4-Plus-S31",
+  "layout": "metalio-s31-dual-5m-v1",
+  "minimum_base_version": "1.4.2",
+  "usb_only": false,
+  "url": "https://raw.githubusercontent.com/loozzi/lumenos/main/releases/dpReader_metalio47_firmware.bin",
+  "flash_page": "https://loozzi.github.io/lumenos/",
+  "previous_version": "1.8.1",
+  "notes": "LumenOS 1.8.2 thêm Music. Chép FLAC, WAV PCM hoặc MP3 vào thư mục Music trên thẻ. Chọn loa tích hợp hoặc tai nghe USB-C có DAC UAC 1.0.",
+  "usb_parts": {
+    "bootloader.bin": {
+      "size": 22448,
+      "sha256": "3d754044117d38d504d3b48fd6203b2d53ffb93c9a8953ccbc54da6adfb0d25d",
+      "md5": "92729709fff9291f4ecda472dd81354a"
+    },
+    "partitions.bin": {
+      "size": 3072,
+      "sha256": "5fb13c31d7bb5501fe7fbe00b34b12adfe1b304be8b3ce87f277efb613281ade",
+      "md5": "94ea2f661d23db44c71445b089ce5279"
+    },
+    "storage-empty.bin": {
+      "size": 5898240,
+      "sha256": "33722ca1c072058a483505cf91e8e331552642e37db74ac637bc2383ec295d53",
+      "md5": "945d21172468ec7ff4788cd0cf173207"
+    }
+  },
+  "clean_image": {
+    "sha256": "3b14ab3df5d5e9a9fba96b1e7784b3d5996db7c833a12e241a33dddaaf870496",
+    "md5": "4fcb9a5eae95dc0132bdec5750997101"
+  },
+  "size": 4926160,
+  "sha256": "b9105f465961cd2c9b9a15e8eb3ae7467dc0d5a05e48d4ac4f864cae6920d292",
+  "md5": "5d73c115d5f0167d0d145b79b3636d51"
+}

@@ -6,11 +6,15 @@
 #include "driver/uart.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "metalio_hw.h"
 
 enum { AMP_ENABLE = 4, AMP_SELECT = 6 };
+// The audio module ignores a mode switch sent soon after the previous one.
+#define MODE_GAP_US INT64_C(2000000)
+static int64_t s_command_at = -MODE_GAP_US;
 static i2s_chan_handle_t s_tx;
 static bool s_enabled;
 
@@ -23,11 +27,14 @@ static bool wait_module(const atomic_bool *cancel, unsigned ms) {
 
 static esp_err_t send_command(const char *command) {
     const size_t size = strlen(command);
+    s_command_at = esp_timer_get_time();
     if (uart_write_bytes(UART_NUM_1, command, size) != (int)size) return ESP_FAIL;
     return uart_wait_tx_done(UART_NUM_1, pdMS_TO_TICKS(100));
 }
 
 static esp_err_t speaker_mode(const atomic_bool *cancel) {
+    const int64_t gap = s_command_at + MODE_GAP_US - esp_timer_get_time();
+    if (gap > 0 && !wait_module(cancel, (unsigned)((gap + 999) / 1000))) return ESP_ERR_INVALID_STATE;
     ESP_RETURN_ON_ERROR(uart_driver_install(UART_NUM_1, 256, 0, 0, NULL, 0), "music", "UART");
     const uart_config_t config = {
         .baud_rate = 115200, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,

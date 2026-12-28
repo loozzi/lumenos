@@ -1,1 +1,1 @@
-LumenOS 1.8.2 thêm Music. Chép FLAC, WAV PCM hoặc MP3 vào thư mục Music trên thẻ. Chọn loa tích hợp hoặc tai nghe USB-C có DAC UAC 1.0.
+LumenOS 1.8.3 sửa Music: loa tích hợp không mở được và DAC USB-C không được nhận. Thêm DAC UAC 2.0, PCM 16–32 bit. Hãy rút sạc trước khi cắm DAC.

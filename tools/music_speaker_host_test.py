@@ -31,9 +31,16 @@ typedef struct { int clk_cfg,slot_cfg; struct {int mclk,bclk,ws,dout,din;} gpio_
 #define ESP_RETURN_ON_ERROR(call, ...) do { int err = (call); if (err) return err; } while (0)
 #define ESP_LOGE(...) ((void)0)
 static unsigned elapsed, attempts, delays, command_count, deletes;
+static unsigned now_ms = 5, last_command_ms, gap_ms, cancel_at_ms;
+static atomic_bool cancel;
+static int64_t esp_timer_get_time(void) { return (int64_t)now_ms * 1000; }
 static bool amp;
 static int channel;
-static void vTaskDelay(unsigned ms) { elapsed += ms; }
+static void vTaskDelay(unsigned ms) {
+    elapsed += ms;
+    now_ms += ms;
+    if (cancel_at_ms && now_ms >= cancel_at_ms) atomic_store(&cancel, true);
+}
 static int uart_driver_install(int port, int rx, int tx, int q, void *queue, int flags) {
     (void)port; (void)rx; (void)tx; (void)q; (void)queue; (void)flags; return ESP_OK;
 }
@@ -45,8 +52,13 @@ static int uart_set_pin(int port, int tx, int rx, int a, int b, int c, int d) {
 }
 static int uart_write_bytes(int port, const char *command, size_t size) {
     (void)port;
-    if (command_count++ == 0) assert(!strcmp(command, "AT+RX=2\r\n"));
-    else assert(elapsed >= 700 && !strcmp(command, "AT+MODE=1\r\n"));
+    if (command_count++ == 0) {
+        assert(!strcmp(command, "AT+RX=2\r\n"));
+        gap_ms = now_ms - last_command_ms;
+    } else {
+        assert(now_ms - last_command_ms >= 700 && !strcmp(command, "AT+MODE=1\r\n"));
+    }
+    last_command_ms = now_ms;
     return (int)size;
 }
 static int uart_wait_tx_done(int port, unsigned ms) { (void)port; (void)ms; return ESP_OK; }
@@ -74,14 +86,30 @@ void music_speaker_close(void);
 '''
 test = r'''
 int main(void) {
-    atomic_bool cancel = false;
     delays=2;
     assert(music_speaker_open(&cancel)==ESP_OK && attempts==3 && amp);
+    assert(elapsed < 1300);  // The first open has no earlier command to wait for.
     music_speaker_close();
     assert(!amp && deletes==1);
     attempts=command_count=elapsed=0;
     delays=10;
     assert(music_speaker_open(&cancel)==ESP_ERR_TIMEOUT && attempts==4 && !amp && deletes==2);
+    assert(command_count==2 && gap_ms>=2000);  // The module ignores a switch sent too soon.
+
+    // Cancelling during the wait sends nothing.
+    command_count=0;
+    cancel_at_ms=now_ms+100;
+    assert(music_speaker_open(&cancel)!=ESP_OK && command_count==0 && !amp);
+
+    // A switch cancelled halfway still counts for the next open.
+    atomic_store(&cancel, false);
+    now_ms+=5000;
+    cancel_at_ms=now_ms+100;
+    assert(music_speaker_open(&cancel)!=ESP_OK && command_count==1);
+    atomic_store(&cancel, false);
+    cancel_at_ms=attempts=command_count=delays=elapsed=0;
+    assert(music_speaker_open(&cancel)==ESP_OK && command_count==2 && gap_ms>=2000 && amp);
+    music_speaker_close();
 }
 '''
 with tempfile.TemporaryDirectory() as directory:
@@ -90,4 +118,4 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
                     str(work / "test.c"), "-o", str(work / "test")], check=True)
     subprocess.run([str(work / "test")], check=True)
-print("Music speaker: no UART reply required, delayed clock recovery, amplifier held off on timeout")
+print("Music speaker: no UART reply required, delayed clock recovery, amplifier held off on timeout, 2 s between mode switches")

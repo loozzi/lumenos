@@ -31,6 +31,11 @@ static RTC_NOINIT_ATTR struct {
 static void boost_off(void);
 static bool s_boost_changed, s_routed, s_host, s_uac;
 static atomic_bool s_closing, s_lib_done, s_disconnected, s_abort_open;
+// Set from an unplug until the host library has freed the device and recovered the root port.
+static atomic_bool s_port_recovering;
+// E-ink feeder tasks run at this priority on both cores for a whole refresh; a lower
+// one would stall enumeration and the isochronous stream until the refresh ends.
+#define USB_TASK_PRIORITY (configMAX_PRIORITIES - 1)
 typedef enum { USB_IDLE, USB_WAITING, USB_OPENING, USB_READY, USB_INCOMPATIBLE } usb_state_t;
 static atomic_int s_open_state;
 static uac2_stream_handle_t s_stream;
@@ -62,32 +67,36 @@ bool music_usb_connected(void) {
 
 static bool charger_idle(void) {
     uint8_t status, part, fault, gauge[2];
+    // The gauge only confirms the charger's own status, so a failed read does not block the port.
+    if (metalio_read(0x55, 0x0c, gauge, sizeof(gauge)) == ESP_OK &&
+        (int16_t)((gauge[1] << 8) | gauge[0]) > 10) return false;
     return !usb_serial_jtag_is_connected() &&
            metalio_read(CHARGER, CHARGER_PART, &part, 1) == ESP_OK && part == 2 &&
            metalio_read(CHARGER, VBUS_STATUS, &status, 1) == ESP_OK && !(status & 7) &&
-           metalio_read(CHARGER, VBUS_FAULT, &fault, 1) == ESP_OK && (fault & 0x80) &&
-           metalio_read(0x55, 0x0c, gauge, sizeof(gauge)) == ESP_OK &&
-           (int16_t)((gauge[1] << 8) | gauge[0]) <= 10;
+           metalio_read(CHARGER, VBUS_FAULT, &fault, 1) == ESP_OK && (fault & 0x80);
 }
 
+// ESP_ERR_NOT_ALLOWED: a charger or computer is powering the port.
 static esp_err_t boost_on(void) {
-    if (!charger_idle()) return ESP_ERR_INVALID_STATE;
+    if (!charger_idle()) return ESP_ERR_NOT_ALLOWED;
     for (size_t i = 0; i < sizeof(k_regs); ++i) {
         esp_err_t err = metalio_read(CHARGER, k_regs[i], &s_checkpoint.registers[i], 1);
         if (err != ESP_OK) return err;
     }
-    if ((s_checkpoint.registers[5] & ENABLE_OTG) || !charger_idle()) return ESP_ERR_INVALID_STATE;
-    // CX25601N: 5.04 V (63), 500 mA (25). The board's existing VOUT rail stays on.
+    if (s_checkpoint.registers[5] & ENABLE_OTG) return ESP_ERR_INVALID_STATE;
+    if (!charger_idle()) return ESP_ERR_NOT_ALLOWED;
+    // CX25601N: 5.04 V (63) and the board vendor's 1 A limit (50, 20 mA steps).
+    // IOTG keeps code[3:0] in LO[7:4] and code[7:4] in HI[3:0]. The existing VOUT rail stays on.
     s_checkpoint.valid = CHARGER_CHECKPOINT;
     s_boost_changed = true;
     const uint8_t value[] = {
         s_checkpoint.registers[0] & ~(ENABLE_CHARGE | (1 << 4) | 3),
-        (s_checkpoint.registers[1] & 0x3f) | 0x40, (s_checkpoint.registers[2] & 0x0f) | 0x90,
+        (s_checkpoint.registers[1] & 0x0f) | 0x20, (s_checkpoint.registers[2] & 0xf0) | 0x03,
         (s_checkpoint.registers[3] & 0x3f) | 0xc0, (s_checkpoint.registers[4] & 0xe0) | 0x0f,
         s_checkpoint.registers[5] | ENABLE_OTG,
     };
     for (size_t i = 0; i < sizeof(k_regs); ++i) {
-        if (i == 5 && !charger_idle()) return ESP_ERR_INVALID_STATE;
+        if (i == 5 && !charger_idle()) return ESP_ERR_NOT_ALLOWED;
         const esp_err_t err = metalio_write8(CHARGER, k_regs[i], value[i]);
         if (err != ESP_OK) return err;
     }
@@ -118,6 +127,8 @@ static void usb_events(void *unused) {
     for (;;) {
         uint32_t flags = 0;
         usb_host_lib_handle_events(pdMS_TO_TICKS(50), &flags);
+        // Reported only after the unplugged device's port recovery has run.
+        if (flags & USB_HOST_LIB_EVENT_FLAGS_ALL_FREE) atomic_store(&s_port_recovering, false);
         if (!atomic_load(&s_closing)) continue;
         if (flags & USB_HOST_LIB_EVENT_FLAGS_ALL_FREE) break;
         esp_err_t err = usb_host_device_free_all();
@@ -170,6 +181,7 @@ static bool open_stream(uac2_dev_handle_t dev) {
 static void driver_event(uac2_dev_handle_t dev, uac2_host_event_t event, uint8_t addr, int reason, void *arg) {
     (void)arg;
     if (event == UAC2_HOST_EVENT_DEVICE_DISCONNECTED) {
+        atomic_store(&s_port_recovering, true);
         atomic_store(&s_disconnected, true);
         return;
     }
@@ -201,11 +213,15 @@ static bool accept_configuration(const usb_device_desc_t *desc, uint8_t *configu
 }
 
 static esp_err_t start_usb(void) {
+    if (s_host || s_boost_changed) music_usb_close();  // Finish a cleanup that timed out last time.
     if (s_host || s_boost_changed || tud_inited()) return ESP_ERR_INVALID_STATE;
-    if (!charger_idle()) return ESP_ERR_INVALID_STATE;
+    if (!charger_idle()) return ESP_ERR_NOT_ALLOWED;
     atomic_store(&s_lib_done, false);
     atomic_store(&s_disconnected, false);
+    atomic_store(&s_port_recovering, false);
     atomic_store(&s_closing, false);
+    atomic_store(&s_abort_open, false);
+    atomic_store(&s_open_state, USB_WAITING);
     const usb_host_config_t host = {
         .enum_filter_cb = accept_configuration, .root_port_unpowered = true,
         .intr_flags = ESP_INTR_FLAG_LOWMED,
@@ -213,13 +229,13 @@ static esp_err_t start_usb(void) {
     esp_err_t err = usb_host_install(&host);
     if (err != ESP_OK) return err;
     s_host = true;
-    if (xTaskCreate(usb_events, "music_usb", 4608, NULL, 8, NULL) != pdPASS) {
+    if (xTaskCreate(usb_events, "music_usb", 4608, NULL, USB_TASK_PRIORITY, NULL) != pdPASS) {
         usb_host_uninstall();
         s_host = false;
         return ESP_ERR_NO_MEM;
     }
     const uac2_host_config_t uac = {
-        .create_background_task = true, .task_priority = 8, .stack_size = 4608,
+        .create_background_task = true, .task_priority = USB_TASK_PRIORITY, .stack_size = 4608,
         .core_id = tskNO_AFFINITY, .callback = driver_event,
     };
     err = uac2_host_install(&uac);
@@ -235,8 +251,6 @@ static esp_err_t start_usb(void) {
 
 esp_err_t music_usb_open(unsigned source_rate, unsigned *rate, const atomic_bool *cancel) {
     s_source_rate = source_rate;
-    atomic_store(&s_abort_open, false);
-    atomic_store(&s_open_state, USB_WAITING);
     const esp_err_t err = start_usb();
     if (err != ESP_OK) {
         ESP_LOGE("music_usb", "USB host/port startup: %s", esp_err_to_name(err));
@@ -298,6 +312,16 @@ esp_err_t music_usb_write(const int32_t *stereo, size_t frames) {
     return ESP_OK;
 }
 
+// Cutting root port power while the host library still has to recover the port after
+// an unplug makes it abort, so let an unplug be noticed and its recovery finish first.
+static bool port_settled(void) {
+    vTaskDelay(pdMS_TO_TICKS(20));
+    for (unsigned waited = 0; atomic_load(&s_port_recovering) && waited < 1000; waited += 10) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    return !atomic_load(&s_port_recovering);
+}
+
 void music_usb_close(void) {
     atomic_store(&s_abort_open, true);
     atomic_store(&s_open_state, USB_IDLE);
@@ -307,7 +331,10 @@ void music_usb_close(void) {
         (void)uac2_stream_close(s_stream);
         s_stream = NULL;
     }
-    if (s_host) (void)usb_host_lib_set_root_port_power(false);
+    if (s_host) {
+        if (port_settled()) (void)usb_host_lib_set_root_port_power(false);
+        else ESP_LOGE("music_usb", "The unplugged DAC was not freed; root port left on");
+    }
     boost_off();
     if (s_routed && metalio_usb_route_serial(true) == ESP_OK) s_routed = false;
     if (s_uac) {

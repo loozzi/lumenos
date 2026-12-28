@@ -34,7 +34,7 @@ typedef struct {
     bool directory;
 } entry_t;
 
-typedef enum { IDLE, STARTING, PLAYING, PAUSED, FINISHED, FILE_ERROR, OUTPUT_ERROR, USB_ABSENT, USB_UNSUPPORTED, USB_REMOVED } state_t;
+typedef enum { IDLE, STARTING, PLAYING, PAUSED, FINISHED, FILE_ERROR, OUTPUT_ERROR, USB_ABSENT, USB_UNSUPPORTED, USB_REMOVED, USB_POWERED } state_t;
 
 typedef struct {
     int decoded[BLOCK * 2];
@@ -109,6 +109,7 @@ static state_t output_error(esp_err_t err) {
     if (!s_usb) return OUTPUT_ERROR;
     if (err == ESP_ERR_NOT_FOUND) return USB_ABSENT;
     if (err == ESP_ERR_NOT_SUPPORTED) return USB_UNSUPPORTED;
+    if (err == ESP_ERR_NOT_ALLOWED) return USB_POWERED;
     return OUTPUT_ERROR;
 }
 
@@ -361,6 +362,7 @@ static void render(app_ctx_t *ctx, uint8_t *fb) {
         case USB_ABSENT: status = "Chưa phát hiện DAC USB-C"; break;
         case USB_UNSUPPORTED: status = "DAC chưa có chế độ PCM stereo phù hợp"; break;
         case USB_REMOVED: status = "Mất kết nối DAC USB-C"; break;
+        case USB_POWERED: status = "Rút sạc hoặc máy tính khỏi cổng USB-C"; break;
         default: break;
     }
     ui_text_box(fb, (EpdRect){44, 207, 596, 46}, 24, status, EPD_DRAW_ALIGN_LEFT, false);

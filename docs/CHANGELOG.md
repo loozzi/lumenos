@@ -1,6 +1,9 @@
-## LumenOS 1.8.3 · Bản thử cục bộ · Full
+## LumenOS 1.8.3 · Phát hành chính thức · 2026-12-28 (chỉ Full)
 
-- **Music** kiểm tra xung I2S trước khi mở loa. Đầu ra USB-C nhận thêm DAC UAC 2.0, hỗ trợ các chế độ PCM stereo 16–32 bit và báo riêng lỗi không phát hiện, không tương thích hoặc mất kết nối DAC.
+- **Loa tích hợp trong Music:** máy không còn báo lỗi loa chỉ vì mô-đun âm thanh trả lời lệnh khác mẫu, mà kiểm tra xung I2S rồi mới bật loa. Hai lần chuyển chế độ của mô-đun cách nhau ít nhất 2 giây, nên đổi bài hoặc mở lại loa ngay sau khi dừng có thể chờ thêm một chút.
+- **Tai nghe USB-C trong Music:** nhận thêm DAC UAC 2.0, hỗ trợ các chế độ PCM stereo 16–32 bit. Sửa giới hạn dòng cấp cho cổng USB-C thành 1 A. Máy báo riêng các trường hợp không phát hiện DAC, DAC không tương thích, mất kết nối, hoặc cổng đang cắm sạc hay máy tính.
+- Tác vụ USB không còn phải chờ màn hình làm mới xong, và việc tắt cổng khi rút DAC giữa bài chờ cổng ổn định trước.
+- Chưa nghiệm thu âm thanh trên thiết bị. Love Book giữ nguyên 1.5.18-love.
 
 ## LumenOS 1.8.2 · Phát hành chính thức · 2026-12-28 (chỉ Full)
 
