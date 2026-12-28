@@ -4,9 +4,9 @@
   "target": "esp32s31",
   "chip_id": 32,
   "project": "Kiikoread_Metalio_S31",
-  "version": "1.8.2",
-  "size": 4926160,
-  "sha256": "b9105f465961cd2c9b9a15e8eb3ae7467dc0d5a05e48d4ac4f864cae6920d292",
+  "version": "1.8.3",
+  "size": 4922992,
+  "sha256": "98ee34e4c8d9d71530534deda8c1f7c6ea5e2b8665479a3b8baca2ea0964d730",
   "partitions": {
     "otadata": [
       1,
@@ -53,8 +53,8 @@
   },
   "bootloader_offset": 8192,
   "esptool_stub": false,
-  "free_app_bytes": 316720,
-  "firmware_bin": "/home/loozzi/projects/dpReader31/build/music/full/packages/metalio47/dpReader_metalio47_firmware.bin",
+  "free_app_bytes": 319888,
+  "firmware_bin": "/home/loozzi/dpReader31/build/editions/full/packages/metalio47/dpReader_metalio47_firmware.bin",
   "experimental_pie_pixels": false,
   "experimental_text_ripple": false,
   "experimental_reader_panel37": false,

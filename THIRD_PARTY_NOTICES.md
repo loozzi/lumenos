@@ -32,7 +32,7 @@ LumenOS là nhánh cá nhân phát triển từ dpReader và firmware mẫu Mind
 | [ESP Web Tools](https://github.com/esphome/esp-web-tools) browser flasher | Apache-2.0 | [Bundled web tool license](flash/vendor/LICENSE) |
 | Espressif TinyUSB component | Apache-2.0 | [Component license](components/espressif__esp_tinyusb/LICENSE) |
 | [dr_libs](https://github.com/mackron/dr_libs/tree/dfbebc36e7a17a0f9511798c1bd77d96f0e74413) by David Reid, FLAC, WAV and MP3 decoders | MIT-0 option | [Upstream license and header notices](components/music_codecs/LICENSE) |
-| Espressif [USB Host](https://components.espressif.com/components/espressif/usb/versions/1.7.0) and [USB Host UAC](https://components.espressif.com/components/espressif/usb_host_uac/versions/1.5.1) | Apache-2.0 | License files in the pinned components |
+| Espressif [USB Host](https://components.espressif.com/components/espressif/usb/versions/1.7.0) and FenFuTao [USB Host UAC 2.0](https://components.espressif.com/components/fenfutao/usb_host_uac2/versions/1.0.1) | Apache-2.0 | License files in the pinned components |
 
 License terms apply to their respective material. The repository's
 [license-scope statement](LICENSE) and new personal-study license do not
