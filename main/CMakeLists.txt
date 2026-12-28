@@ -43,6 +43,11 @@ set(main_requires
     mbedtls
     espressif__cjson
 )
+if(DPREADER_BOARD STREQUAL "metalio47" AND NOT DPREADER_EDITION STREQUAL "love-book")
+    list(APPEND main_requires music_codecs metalio_music)
+    dpreader_board_sources(music_sources "${CMAKE_CURRENT_LIST_DIR}"
+        "apps/app_music.c")
+endif()
 dpreader_board_sources(dpreader_selected_sources "${CMAKE_CURRENT_LIST_DIR}" "app_main.c"
         "boot_state.c"
         "apps/app_boot_recovery.c"
@@ -168,11 +173,10 @@ if(NOT DPREADER_EDITION STREQUAL "love-book")
 endif()
 idf_component_register(
     LDFRAGMENTS "metalio_crash.lf"
-    SRCS ${dpreader_selected_sources}
+    SRCS ${dpreader_selected_sources} ${music_sources}
     REQUIRES ${main_requires}
     INCLUDE_DIRS "." "app" "apps" "font" "ui" "factory" "book" "${DPREADER_SOURCE_ROOT}"
     EMBED_FILES
-        "assets/lock_4bpp.bin"
         "assets/startup_logo_4bpp.bin"
         "assets/builtin.ttf"
         "assets/Bitter-Regular.ttf"

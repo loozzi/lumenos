@@ -18,7 +18,8 @@ assert 'Các gói trực tuyến bên dưới là bản dpReader đã phát hàn
 assert 'nemmanquy' not in web
 board=json.loads((ROOT/'boards/metalio47/board.json').read_text())
 assert board['name']=='LumenOS Metalio 4.7' and board['project']=='dpReader'
-assert '>v'+board['version']+'<' in web, 'Web Flash must name the current Full version'
+published = json.loads((ROOT/'metalio-s31-update.json').read_text())['version']
+assert '>v'+published+'<' in web, 'Web Flash must name the published Full version'
 assert board['settings_namespace']=='metalio_s31' and board['image_chip_id']==32
 config=(ROOT/'boards/metalio47/dpreader_board_config.h').read_text()
 for name,value in [('PROJECT','dpReader'),('PRODUCT_NAME','LumenOS'),('SETTINGS_NAMESPACE','metalio_s31'),('LOCK_NAMESPACE','metalio_lock'),('STARTUP_NAMESPACE','metalio_start'),('BACKUP_PREFIX','dpReader-settings')]:

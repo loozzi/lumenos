@@ -151,7 +151,7 @@ bindings=common+r"""
 enum{APP_REDRAW_NONE,APP_REDRAW_PAGE,APP_REDRAW_FULL};
 typedef int app_redraw_t;
 typedef struct{void *request_app;bool request_menu,request_return;}app_ctx_t;
-typedef struct{bool holds_pmu,owns_keys;bool(*navigation_enabled)(app_ctx_t*);int(*on_key)(app_ctx_t*,int);int(*on_key_long)(app_ctx_t*,int);}app_desc_t;
+typedef struct{bool holds_pmu,owns_keys;bool(*navigation_enabled)(app_ctx_t*);int(*on_key)(app_ctx_t*,int);int(*on_key_long)(app_ctx_t*,int);int(*on_volume)(app_ctx_t*,int);}app_desc_t;
 const app_desc_t app_book={0};
 static uint8_t holds[7],shorts[3],vols[2];static unsigned requests,locks,fallbacks;
 static bool blocked,root_page,ready=true;

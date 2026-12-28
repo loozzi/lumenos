@@ -1,3 +1,9 @@
+## LumenOS 1.8.2 · Phát hành chính thức · 2026-12-28 (chỉ Full)
+
+- **Music** duyệt thư mục `Music` trên microSD và phát FLAC, WAV PCM hoặc MP3. Có điều khiển bài trước/sau, tạm dừng và âm lượng. Chọn loa tích hợp hoặc tai nghe USB-C có DAC tương thích UAC 1.0 ngay trong ứng dụng.
+
+- Chưa nghiệm thu âm thanh trên thiết bị.
+
 ## LumenOS 1.8.1 · Phát hành chính thức · 2026-12-08 (chỉ Full)
 
 - **Đánh dấu chữ tìm được:** bấm một kết quả trong "Tìm trong sách" thì trang đọc gạch chân đậm đúng chữ vừa tìm (cả khi tìm không dấu, TXT hay EPUB, đọc dọc hay ngang). Gạch chân mất khi bấm quay lại vị trí cũ, mở trang tìm mới, sang chương khác hoặc mở sách khác.

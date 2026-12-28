@@ -6,3 +6,4 @@ dependencies:
   espressif/libjpeg-turbo: "3.2.0~1"
   espressif/esp_tinyusb:
     override_path: ../components/espressif__esp_tinyusb
+  espressif/tinyusb: "0.21.0~2"

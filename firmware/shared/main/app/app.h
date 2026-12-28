@@ -165,6 +165,8 @@ struct app_desc_s {
     /// 默认只收 UI_KEY_1；owns_keys 页面在菜单外接收三键。
     /// / Only KEY1 normally; owns_keys pages receive all three keys outside the menu.
     app_redraw_t (*on_key)(app_ctx_t* ctx, int key);
+    /// Optional page-owned side volume keys, with +/-1 for taps and +/-2 for holds.
+    app_redraw_t (*on_volume)(app_ctx_t* ctx, int event);
     /// 可选主页面短按覆盖；返回true表示已消费，边界也不能误切主页面。
     /// Optional main-page short-key override; true consumes the input, including paging boundaries.
     bool (*on_main_key)(app_ctx_t* ctx,int key,app_redraw_t *redraw);

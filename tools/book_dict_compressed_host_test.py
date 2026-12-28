@@ -15,7 +15,9 @@ import sys
 import tempfile
 import zlib
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'build/dictionary-compressed-tests';OUT.mkdir(parents=True,exist_ok=True)
+# The speed suite imports this test while the release runner also executes it directly.
+WORK = tempfile.TemporaryDirectory(prefix='dpreader-dict-')
+OUT = Path(WORK.name)
 LIB=OUT/('reader.dylib' if sys.platform=='darwin' else 'reader.so')
 # Small ABI wrapper owns the real production dictionary/stream structs.
 (OUT/'api.c').write_text(r'''
