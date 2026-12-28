@@ -19,6 +19,7 @@
 
 extern const app_desc_t app_sudoku;
 extern const app_desc_t app_minesweeper;
+extern const app_desc_t app_music;
 extern const app_desc_t app_vocab;
 
 typedef struct {
@@ -31,11 +32,13 @@ typedef struct {
 static void sudoku_mark(uint8_t *fb, int cx, int cy);
 static void mines_mark(uint8_t *fb, int cx, int cy);
 static void flashcard_mark(uint8_t *fb, int cx, int cy);
+static void music_mark(uint8_t *fb, int cx, int cy);
 
 static const apps_entry_t k_entries[] = {
     {"Sudoku", &app_sudoku, sudoku_mark, NULL},
     {"Dò mìn", &app_minesweeper, mines_mark, NULL},
     {"Flashcard", &app_vocab, flashcard_mark, app_vocab_request_from_apps},
+    {"Music", &app_music, music_mark, NULL},
 };
 #define APPS_COUNT ((int)(sizeof(k_entries) / sizeof(k_entries[0])))
 
@@ -96,6 +99,14 @@ static void flashcard_mark(uint8_t *fb, int cx, int cy) {
     ui_fill_round_rect(fb, front, 10, UI_GRAY_BLACK);
     ui_fill_round_rect(fb, ui_inset_rect(front, 4), 7, UI_GRAY_WHITE);
     ui_text_fixed_vc(fb, front.x + front.width / 2, front.y + front.height / 2, 30, "Aa", EPD_DRAW_ALIGN_CENTER, false);
+}
+
+static void music_mark(uint8_t *fb, int cx, int cy) {
+    ui_fill_round_rect(fb, (EpdRect){cx - 38, cy + 6, 34, 24}, 12, UI_GRAY_BLACK);
+    ui_fill_round_rect(fb, (EpdRect){cx + 11, cy - 6, 34, 24}, 12, UI_GRAY_BLACK);
+    ui_fill_rect_fast((EpdRect){cx - 14, cy - 30, 10, 50}, UI_GRAY_BLACK, fb);
+    ui_fill_rect_fast((EpdRect){cx + 35, cy - 42, 10, 50}, UI_GRAY_BLACK, fb);
+    ui_fill_rect_fast((EpdRect){cx - 14, cy - 42, 59, 14}, UI_GRAY_BLACK, fb);
 }
 
 static void open_entry(app_ctx_t *ctx, int index) {

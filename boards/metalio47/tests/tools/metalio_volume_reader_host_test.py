@@ -20,7 +20,7 @@ unit = r'''
 typedef enum {APP_REDRAW_NONE,APP_REDRAW_AREA,APP_REDRAW_PAGE,APP_REDRAW_FULL}app_redraw_t;
 struct app_desc;
 typedef struct {int64_t now_ms;const struct app_desc *request_app;bool request_menu,request_return;int leaf;}app_ctx_t;
-typedef struct app_desc {bool owns_keys;app_redraw_t(*on_key)(app_ctx_t*,int);}app_desc_t;
+typedef struct app_desc {bool owns_keys;app_redraw_t(*on_key)(app_ctx_t*,int);app_redraw_t(*on_volume)(app_ctx_t*,int);}app_desc_t;
 enum {SHELF,READING,TOC,FINISHED,READER_PANEL_NONE,READER_PANEL_TOOLS,READER_PANEL_FONT_SETTINGS,READER_PANEL_FONT_RECOVERY,READER_PANEL_ONLINE_FONTS,READER_PANEL_FONT_PICKER,READER_PANEL_BOOKMARKS};
 #define BOOK_FONT_PAGE 9
 #define UI_KEY_1 0
@@ -77,7 +77,10 @@ unit += function('app_book_volume_key',book)+'\n'
 unit += r'''
 static app_redraw_t bottom_key(app_ctx_t *ctx,int key){assert(key==0||key==2);++bindings_read;return reader_key_action(ctx,bindings[key]);}
 static app_redraw_t child_on_key(app_ctx_t *ctx,int key){(void)ctx;child_key=key;return APP_REDRAW_PAGE;}
-static const app_desc_t app_book={true,bottom_key},child={true,child_on_key},no_keys={false,NULL};
+static int volume_event;
+static app_redraw_t music_on_volume(app_ctx_t *ctx,int event){(void)ctx;volume_event=event;return APP_REDRAW_AREA;}
+static const app_desc_t app_book={.owns_keys=true,.on_key=bottom_key},child={.owns_keys=true,.on_key=child_on_key},no_keys={0};
+static const app_desc_t music={.owns_keys=true,.on_key=child_on_key,.on_volume=music_on_volume};
 '''
 unit += function('volume_key_action',root/'main/app/app_loop.c')+'\n'
 unit += r'''
@@ -146,6 +149,14 @@ int main(void){
  reset();volume_bindings[0]=APP_READER_KEY_ACTION_MENU;assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_NONE&&action_menus==1);
  reset();volume_bindings[0]=APP_READER_KEY_LOCK;assert(volume_key_action(&ctx,&app_book,-1)==APP_REDRAW_NONE&&locks==1&&!turns);
  reset();assert(volume_key_action(&ctx,&app_book,2)==APP_REDRAW_NONE&&holds==1&&!turns);
+ reset();
+ for(int event=-2;event<=2;++event){
+  if(!event)continue;
+  assert(volume_key_action(&ctx,&music,event)==APP_REDRAW_AREA&&volume_event==event);
+  assert(child_key==-1&&!holds&&!turns);
+ }
+ usb_busy=true;volume_event=0;
+ assert(volume_key_action(&ctx,&music,1)==APP_REDRAW_NONE&&!volume_event);
  puts("PASS: actual S31 volume routing and reader actions: all49 bottom binding pairs, independent volume shortcuts including Home/light, unchanged custom bottom actions, tools closing, modal/missing-book/scan/navigation/USB/OTA guards and root/child delegation");
 }
 '''

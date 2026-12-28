@@ -60,6 +60,10 @@
 #include "vcom_setup.h"
 #include "debug_panel.h"
 #include "metalio_sleep.h"
+#include "firmware_edition.h"
+#if !DPREADER_LOVE_BOOK
+#include "music_output.h"
+#endif
 
 static const char* TAG = "read_pico";
 extern const app_desc_t app_boot_recovery;
@@ -83,9 +87,6 @@ static void restore_time_from_pmu(void) {
     struct timeval tv = {.tv_sec = (time_t)pmu->unix_sec, .tv_usec = 0};
     if (settimeofday(&tv, NULL) == 0) ESP_LOGI(TAG, "system clock restored from Metalio PCF8563");
 }
-
-extern const uint8_t lock_4bpp_bin_start[] asm("_binary_lock_4bpp_bin_start");
-extern const uint8_t lock_4bpp_bin_end[] asm("_binary_lock_4bpp_bin_end");
 
 // VCOM 从 NVS 读取；未标定时用厂家默认 1200mV，因此本板不存在"未标定"状态，
 // 不需要像 Pico 那样拦住开机。V1.5 没有 Pico PMU，标定值只存本机 NVS。
@@ -117,15 +118,11 @@ static bool volume_key_held(void) {
     return pressed_first && pressed_again;
 }
 
-// Keep the panel-size check for fallback lock art; the startup logo is a separate flash asset.
-static bool images_match_panel(void) {
-    size_t lock_size = (size_t)(lock_4bpp_bin_end - lock_4bpp_bin_start);
-    size_t expected = (size_t)epd_width() * epd_height() / 2;
-    if (lock_size == expected) return true;
-    ESP_LOGE(
-        TAG, "Image size mismatch: lock %u expected %u",
-        (unsigned)lock_size, (unsigned)expected
-    );
+// Startup and lock compose into the panel framebuffer at the selected board size.
+static bool validate_panel_dimensions(void) {
+    const int width = epd_width(), height = epd_height();
+    if (width == DPREADER_BOARD_PANEL_WIDTH && height == DPREADER_BOARD_PANEL_HEIGHT) return true;
+    ESP_LOGE(TAG, "Unexpected panel dimensions: %dx%d", width, height);
     return false;
 }
 
@@ -195,6 +192,9 @@ void app_main(void) {
 
     read_pico_handle_t hw;
     if (read_pico_init(&hw) != ESP_OK) return;
+#if !DPREADER_LOVE_BOOK
+    music_usb_recover();
+#endif
     read_pico_sd_info_t checkpoint_media = {0};
     for (unsigned wait = 0; wait < 150 &&
          read_pico_sd_get_info(&checkpoint_media) == ESP_ERR_NOT_FINISHED; ++wait)
@@ -228,7 +228,7 @@ void app_main(void) {
         (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)/1024));
     pmu_selftest_bind(hw.sensor);
 
-    if (!images_match_panel()) return;
+    if (!validate_panel_dimensions()) return;
 
     EpdiyHighlevelState hl = hw.hl;
     uint8_t* framebuffer = hw.framebuffer;

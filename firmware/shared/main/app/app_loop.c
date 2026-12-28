@@ -931,6 +931,7 @@ static app_redraw_t control_hold_action(app_ctx_t *ctx,const app_desc_t *current
 static app_redraw_t volume_key_action(app_ctx_t *ctx,const app_desc_t *current,int volume) {
     if(!volume || ctx->request_app || ctx->request_menu || ctx->request_return ||
        usb_storage_active() || pico_online_busy())return APP_REDRAW_NONE;
+    if(current->on_volume)return current->on_volume(ctx,volume);
     if(volume==2||volume==-2)return control_hold_action(ctx,current,volume>0?1:2);
     int key=volume<0?UI_KEY_1:UI_KEY_3;
     // Active reader lists own short volume presses before global saved shortcuts.

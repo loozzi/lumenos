@@ -17,7 +17,7 @@ unit=r'''
 #define UI_KEY_3 3
 typedef enum{APP_REDRAW_NONE,APP_REDRAW_PAGE,APP_REDRAW_FULL}app_redraw_t;
 typedef struct{bool request_app,request_menu,request_return;}app_ctx_t;
-typedef struct{bool owns_keys;app_redraw_t(*on_key)(app_ctx_t*,int);app_redraw_t(*on_key_long)(app_ctx_t*,int);}app_desc_t;
+typedef struct{bool owns_keys;app_redraw_t(*on_key)(app_ctx_t*,int);app_redraw_t(*on_key_long)(app_ctx_t*,int);app_redraw_t(*on_volume)(app_ctx_t*,int);}app_desc_t;
 '''+reader+ai+r'''
 static const app_desc_t app_book={0},other={0};
 static bool inverted,fail,usb,busy,home;

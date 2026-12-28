@@ -170,10 +170,6 @@ void app_lock_capture_boot_wakeup(void) {
 static esp_err_t lock_light_sleep_once(sc7a20h_handle_t acc, cst836u_handle_t touch, bool *key_wake, int64_t wake_by);
 void app_lock_set_resume_ready(bool ready) { s_lock_deep_ready = ready; }
 
-
-
-extern const uint8_t lock_4bpp_bin_start[] asm("_binary_lock_4bpp_bin_start");
-
 // 中文：保留S31灭灯/按键边界，反馈期间的新按键留给锁屏唤醒。
 // English: Keep S31 lamp/key boundaries; preserve new presses during feedback for waking.
 bool app_lock_prepare_resources(void) {
